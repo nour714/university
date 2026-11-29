@@ -47,3 +47,26 @@ export interface InstructorDashboardData {
   courses: InstructorCourseSummary[];
   latestSubmissions: InstructorRecentSubmission[];
 }
+
+export interface InstructorCourseContentItem {
+  id: string;
+  courseId: string;
+  title: string;
+  description: string | null;
+  type: 'file' | 'video' | 'image' | 'link';
+  format: string;
+  sizeLabel: string;
+  duration: string | null;
+  dateLabel: string;
+  storageKey: string | null;
+  externalUrl: string | null;
+  sortOrder: number;
+  isArchived: boolean;
+  uploadedAt: string;
+}
+
+export interface InstructorCourseDetail extends InstructorCourseSummary {
+  description: string;
+  contents: InstructorCourseContentItem[];
+}
+

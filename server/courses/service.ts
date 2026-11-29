@@ -28,11 +28,11 @@ export const listCourses = cache(async (studentId?: string, level?: number): Pro
             c.semester,
             c.icon_name,
             c.thumbnail_color,
-            COUNT(cc.id) FILTER (WHERE cc.type = 'file') AS count_files,
-            COUNT(cc.id) FILTER (WHERE cc.type = 'video') AS count_videos,
-            COUNT(cc.id) FILTER (WHERE cc.type = 'image') AS count_images,
-            COUNT(cc.id) FILTER (WHERE cc.type = 'link') AS count_links,
-            COUNT(cc.id) AS count_total,
+            COUNT(cc.id) FILTER (WHERE cc.type = 'file' AND NOT cc.is_archived) AS count_files,
+            COUNT(cc.id) FILTER (WHERE cc.type = 'video' AND NOT cc.is_archived) AS count_videos,
+            COUNT(cc.id) FILTER (WHERE cc.type = 'image' AND NOT cc.is_archived) AS count_images,
+            COUNT(cc.id) FILTER (WHERE cc.type = 'link' AND NOT cc.is_archived) AS count_links,
+            COUNT(cc.id) FILTER (WHERE NOT cc.is_archived) AS count_total,
             EXISTS (
               SELECT 1 FROM public.academic_student_codes sc
               WHERE sc.course_id = c.id 
@@ -61,11 +61,11 @@ export const listCourses = cache(async (studentId?: string, level?: number): Pro
             c.semester,
             c.icon_name,
             c.thumbnail_color,
-            COUNT(cc.id) FILTER (WHERE cc.type = 'file') AS count_files,
-            COUNT(cc.id) FILTER (WHERE cc.type = 'video') AS count_videos,
-            COUNT(cc.id) FILTER (WHERE cc.type = 'image') AS count_images,
-            COUNT(cc.id) FILTER (WHERE cc.type = 'link') AS count_links,
-            COUNT(cc.id) AS count_total,
+            COUNT(cc.id) FILTER (WHERE cc.type = 'file' AND NOT cc.is_archived) AS count_files,
+            COUNT(cc.id) FILTER (WHERE cc.type = 'video' AND NOT cc.is_archived) AS count_videos,
+            COUNT(cc.id) FILTER (WHERE cc.type = 'image' AND NOT cc.is_archived) AS count_images,
+            COUNT(cc.id) FILTER (WHERE cc.type = 'link' AND NOT cc.is_archived) AS count_links,
+            COUNT(cc.id) FILTER (WHERE NOT cc.is_archived) AS count_total,
             EXISTS (
               SELECT 1 FROM public.academic_student_codes sc
               WHERE sc.course_id = c.id 
@@ -182,7 +182,7 @@ export const getCourseById = cache(async (courseId: string, studentId?: string):
       };
     }
 
-    // For enrolled students, fetch contents but NEVER expose raw storage_key or external_url
+    // For enrolled students, fetch non-archived contents but NEVER expose raw storage_key or external_url
     const contentRows = await appSql`
       SELECT 
         id,
@@ -195,7 +195,8 @@ export const getCourseById = cache(async (courseId: string, studentId?: string):
         uploaded_at
       FROM public.academic_course_contents
       WHERE course_id = ${courseId}
-      ORDER BY uploaded_at DESC, id ASC
+        AND is_archived = false
+      ORDER BY sort_order ASC, uploaded_at DESC, id ASC
     `;
 
     const contents: CourseContentItem[] = contentRows.map((cr) => ({
@@ -271,7 +272,7 @@ export async function resolveContentDownload(
   studentAccountId: string
 ): Promise<ContentDownloadResolution> {
   const [content] = await appSql`
-    SELECT id, course_id, title, type, format, storage_key, external_url
+    SELECT id, course_id, title, type, format, storage_key, external_url, is_archived
     FROM public.academic_course_contents
     WHERE id = ${contentId}
   `;
@@ -280,14 +281,28 @@ export async function resolveContentDownload(
     return { status: 'not_found' };
   }
 
-  const [enrollment] = await appSql`
-    SELECT 1 FROM public.academic_student_codes
-    WHERE student_id = ${studentAccountId} 
-      AND course_id = ${content.course_id} 
-      AND status = 'active'
+  const [access] = await appSql`
+    SELECT
+      EXISTS (
+        SELECT 1 FROM public.academic_student_codes
+        WHERE student_id = ${studentAccountId}
+          AND course_id = ${content.course_id}
+          AND status = 'active'
+      ) AS is_enrolled,
+      EXISTS (
+        SELECT 1 FROM public.instructor_courses ic
+        JOIN public.academic_accounts a ON a.id = ic.instructor_id
+        WHERE ic.instructor_id = ${studentAccountId}
+          AND ic.course_id = ${content.course_id}
+          AND a.role = 'instructor'
+          AND a.is_active = true
+      ) AS is_owner
   `;
 
-  if (!enrollment) {
+  const isOwner = Boolean(access?.is_owner);
+  const isEnrolled = Boolean(access?.is_enrolled);
+
+  if (!isOwner && (!isEnrolled || content.is_archived)) {
     return { status: 'forbidden' };
   }
 

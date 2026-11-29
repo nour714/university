@@ -6,6 +6,7 @@ const isProduction = process.env.NODE_ENV === 'production';
 const EnvSchema = z.object({
   DATABASE_URL_APP: z.string().min(1, 'DATABASE_URL_APP is required'),
   DATABASE_URL_GRADER: z.string().min(1, 'DATABASE_URL_GRADER is required'),
+  INSTRUCTOR_DATABASE_URL: z.string().optional(),
   CODE_PEPPER: z.string().min(32, 'CODE_PEPPER must be at least 32 characters'),
   APP_SECRET: z.string().min(32, 'APP_SECRET must be at least 32 characters'),
   CRON_SECRET: z.string().min(16, 'CRON_SECRET must be at least 16 characters'),

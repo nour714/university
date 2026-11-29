@@ -1,5 +1,5 @@
 import { Metadata } from 'next';
-import { requireAuth } from '@/server/auth/requireAuth';
+import { requireStudent } from '@/server/auth/requireAuth';
 import { SettingsView } from '@/components/settings/SettingsView';
 
 export const metadata: Metadata = {
@@ -8,6 +8,6 @@ export const metadata: Metadata = {
 };
 
 export default async function SettingsPage() {
-  const authStudent = await requireAuth();
+  const authStudent = await requireStudent();
   return <SettingsView student={authStudent.studentProfile} />;
 }

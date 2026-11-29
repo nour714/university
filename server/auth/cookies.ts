@@ -26,6 +26,9 @@ export const SESSION_COOKIE_NAME =
 export const MUST_CHANGE_COOKIE_NAME =
   process.env.NODE_ENV === 'production' && !isE2EHttp ? '__Host-mcp' : 'academic_mcp';
 
+export const ROLE_COOKIE_NAME =
+  process.env.NODE_ENV === 'production' && !isE2EHttp ? '__Host-role' : 'academic_role';
+
 export async function setSessionCookie(token: string): Promise<void> {
   const cookieStore = await cookies();
   cookieStore.set(SESSION_COOKIE_NAME, token, {
@@ -69,6 +72,16 @@ export async function clearMustChangePasswordCookie(): Promise<void> {
   });
 }
 
+export async function setRoleCookie(role: 'student' | 'instructor'): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.set(ROLE_COOKIE_NAME, role, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production' && !isE2EHttp,
+    sameSite: 'lax',
+    path: '/',
+  });
+}
+
 export async function clearSessionCookie(): Promise<void> {
   const cookieStore = await cookies();
   cookieStore.set(SESSION_COOKIE_NAME, '', {
@@ -79,6 +92,13 @@ export async function clearSessionCookie(): Promise<void> {
     maxAge: 0,
   });
   cookieStore.set(MUST_CHANGE_COOKIE_NAME, '', {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production' && !isE2EHttp,
+    sameSite: 'lax',
+    path: '/',
+    maxAge: 0,
+  });
+  cookieStore.set(ROLE_COOKIE_NAME, '', {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production' && !isE2EHttp,
     sameSite: 'lax',

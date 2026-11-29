@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { connection } from 'next/server';
-import { requireAuth } from '@/server/auth/requireAuth';
+import { requireStudent } from '@/server/auth/requireAuth';
 import { getCourseById } from '@/server/courses/service';
 import { CourseContentBrowser } from '@/components/course-detail/CourseContentBrowser';
 import { ArrowRight, User } from 'lucide-react';
@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: CourseDetailPageProps) {
 
 export default async function CourseDetailPage({ params }: CourseDetailPageProps) {
   await connection();
-  const student = await requireAuth();
+  const student = await requireStudent();
   const { id } = await params;
 
   const course = await getCourseById(id, student.accountId);

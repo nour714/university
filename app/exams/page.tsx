@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { listExams } from '@/server/exams/service';
-import { requireAuth } from '@/server/auth/requireAuth';
+import { requireStudent } from '@/server/auth/requireAuth';
 import { ExamsDashboard } from '@/components/exams/ExamsDashboard';
 
 export const maxDuration = 100;
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default async function ExamsPage() {
-  const student = await requireAuth();
+  const student = await requireStudent();
   const dbExams = await listExams(student.accountId);
 
   return (

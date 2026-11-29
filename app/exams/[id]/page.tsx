@@ -1,6 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import { connection } from 'next/server';
-import { requireAuth } from '@/server/auth/requireAuth';
+import { requireStudent } from '@/server/auth/requireAuth';
 import { getPublicExamById, getExamResult, getExamReview } from '@/server/exams/service';
 import { ExamContainer } from '@/components/exams/ExamContainer';
 import { getExamStatus } from '@/lib/exams/status';
@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: ExamDetailPageProps) {
 }
 
 export default async function ExamDetailPage({ params, searchParams }: ExamDetailPageProps) {
-  const student = await requireAuth();
+  const student = await requireStudent();
   const { id } = await params;
   const resolvedSearchParams = await searchParams;
 

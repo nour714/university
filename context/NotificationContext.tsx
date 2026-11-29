@@ -77,7 +77,11 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
 
   // Load from repo once when authenticated (reset on logout)
   useEffect(() => {
-    if (pathname === '/login' || pathname.startsWith('/account/change-password')) {
+    if (
+      pathname === '/login' ||
+      pathname.startsWith('/account/change-password') ||
+      pathname.startsWith('/doctor')
+    ) {
       isLoadedRef.current = false;
       return;
     }

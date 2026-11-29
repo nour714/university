@@ -4,12 +4,15 @@ import { cache } from 'react';
 import type postgres from 'postgres';
 import { appSql } from '@/lib/db/app.server';
 import { StudentProfile } from '@/types/student';
+import { InstructorProfile } from '@/types/instructor';
 
 export type DbClient = postgres.Sql | postgres.TransactionSql;
+export type AccountRole = 'student' | 'instructor';
 
 export interface AuthenticatedStudent {
   accountId: string;
   nationalId: string;
+  role: AccountRole;
   mustChangePassword: boolean;
   profile: {
     fullName: string;
@@ -22,7 +25,10 @@ export interface AuthenticatedStudent {
     avatarUrl: string | null;
   };
   studentProfile: StudentProfile;
+  instructorProfile: InstructorProfile | null;
 }
+
+export type AuthenticatedUser = AuthenticatedStudent;
 
 /**
  * Creates a cryptographically secure opaque session (256-bit random).
@@ -84,6 +90,7 @@ export const validateSession = cache(async (rawToken: string): Promise<Authentic
       s.account_id,
       s.last_seen_at,
       a.national_id,
+      a.role,
       a.must_change_password,
       a.is_active,
       a.locked_until,
@@ -100,10 +107,18 @@ export const validateSession = cache(async (rawToken: string): Promise<Authentic
       p.current_gpa,
       p.max_gpa,
       p.avatar_url,
-      (SELECT count(*) FROM public.academic_student_codes sc WHERE sc.student_id = p.id AND sc.status = 'active') AS courses_count
+      ip.full_name AS instructor_full_name,
+      ip.title AS instructor_title,
+      ip.email AS instructor_email,
+      ip.department AS instructor_department,
+      ip.faculty AS instructor_faculty,
+      ip.avatar_url AS instructor_avatar_url,
+      (SELECT count(*)::int FROM public.academic_student_codes sc WHERE sc.student_id = p.id AND sc.status = 'active') AS courses_count,
+      (SELECT count(*)::int FROM public.instructor_courses ic WHERE ic.instructor_id = s.account_id) AS assigned_courses_count
     FROM public.academic_sessions s
     JOIN public.academic_accounts a ON a.id = s.account_id
     LEFT JOIN public.academic_profiles p ON p.id = s.account_id
+    LEFT JOIN public.academic_instructor_profiles ip ON ip.id = s.account_id
     WHERE s.token_hash = ${tokenHash}
       AND s.revoked_at IS NULL
       AND s.absolute_expires_at > now()
@@ -139,12 +154,28 @@ export const validateSession = cache(async (rawToken: string): Promise<Authentic
     else gpaRating = 'امتياز مع مرتبة الشرف';
   }
 
+  const role: AccountRole = row.role === 'instructor' ? 'instructor' : 'student';
+
+  const instructorProfile: InstructorProfile | null =
+    role === 'instructor'
+      ? {
+          id: row.account_id,
+          fullName: row.instructor_full_name || 'عضو هيئة التدريس',
+          title: row.instructor_title || 'عضو هيئة التدريس',
+          email: row.instructor_email || '',
+          department: row.instructor_department || 'الذكاء الاصطناعي',
+          faculty: row.instructor_faculty || 'كلية الذكاء الاصطناعي',
+          avatarUrl: row.instructor_avatar_url || null,
+          assignedCoursesCount: Number(row.assigned_courses_count) || 0,
+        }
+      : null;
+
   const studentProfile: StudentProfile = {
     id: row.account_id,
-    fullName: row.full_name || 'طالب أكاديمي',
+    fullName: row.full_name || row.instructor_full_name || 'طالب أكاديمي',
     academicId: row.student_code || row.national_id,
-    department: row.department || 'الذكاء الاصطناعي',
-    faculty: row.faculty || 'كلية الذكاء الاصطناعي',
+    department: row.department || row.instructor_department || 'الذكاء الاصطناعي',
+    faculty: row.faculty || row.instructor_faculty || 'كلية الذكاء الاصطناعي',
     level: row.level || 'المستوى الأول',
     levelNumber: row.level_number || 1,
     gpa,
@@ -155,24 +186,26 @@ export const validateSession = cache(async (rawToken: string): Promise<Authentic
     academicYear: row.academic_year || '2026/2027',
     semester: row.semester || 'الفصل الدراسي الأول',
     status: 'منتظم',
-    avatarUrl: row.avatar_url || null,
+    avatarUrl: row.avatar_url || row.instructor_avatar_url || null,
   };
 
   return {
     accountId: row.account_id,
     nationalId: row.national_id,
+    role,
     mustChangePassword: Boolean(row.must_change_password),
     profile: {
-      fullName: row.full_name || 'طالب جامعي',
-      email: row.email || '',
+      fullName: row.full_name || row.instructor_full_name || 'طالب جامعي',
+      email: row.email || row.instructor_email || '',
       studentCode: row.student_code || '',
-      department: row.department || '',
+      department: row.department || row.instructor_department || '',
       level: row.level || 'المستوى الأول',
       currentGpa: gpa,
       maxGpa: Number(row.max_gpa) || 4.0,
-      avatarUrl: row.avatar_url || null,
+      avatarUrl: row.avatar_url || row.instructor_avatar_url || null,
     },
     studentProfile,
+    instructorProfile,
   };
 });
 

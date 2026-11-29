@@ -18,17 +18,17 @@ describe('Parameterized SQL Enforcement', () => {
       const content = fs.readFileSync(file, 'utf-8');
 
       // 1. Direct function call with raw string (e.g., appSql("SELECT ... " + id))
-      if (/\b(appSql|graderSql)\s*\(\s*['"]/.test(content)) {
-        violations.push(`Unsafe non-tagged appSql/graderSql function call in ${file}`);
+      if (/\b(appSql|graderSql|instructorSql)\s*\(\s*['"]/.test(content)) {
+        violations.push(`Unsafe non-tagged appSql/graderSql/instructorSql function call in ${file}`);
       }
 
       // 2. Direct string concatenation passed to database client
-      if (/\b(appSql|graderSql)\s*\([^)]*\+[^)]*\)/.test(content)) {
+      if (/\b(appSql|graderSql|instructorSql)\s*\([^)]*\+[^)]*\)/.test(content)) {
         violations.push(`Dynamic SQL string concatenation in ${file}`);
       }
 
       // 3. Inspect SQL tagged template blocks for manual string concat outside interpolation
-      const sqlBlocks = content.match(/(appSql|graderSql|tx|sql)\s*`([\s\S]*?)`/g) || [];
+      const sqlBlocks = content.match(/(appSql|graderSql|instructorSql|tx|sql)\s*`([\s\S]*?)`/g) || [];
       for (const block of sqlBlocks) {
         // Detect patterns like: WHERE col = ' + id or similar raw string building
         if (/'\s*\+\s*[a-zA-Z0-9_]+\s*\+\s*'/i.test(block)) {

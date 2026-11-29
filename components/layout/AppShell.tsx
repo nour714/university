@@ -24,8 +24,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     pathname === '/login' ||
     pathname === '/account/change-password' ||
     pathname.startsWith('/account/change-password/');
+  const isDoctorPortal = pathname === '/doctor' || pathname?.startsWith('/doctor/');
   const isExamSession = pathname?.startsWith('/exams/') && pathname !== '/exams';
   const isProtected = isRouteProtected(pathname);
+
+  // Dedicated Instructor Portal Shell (handled by app/doctor/layout.tsx)
+  if (isDoctorPortal) {
+    return <>{children}</>;
+  }
 
   // Standalone Full-Screen Pages (Auth)
   if (isAuthPage) {

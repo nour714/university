@@ -48,6 +48,7 @@ export async function listExams(studentAccountId?: string): Promise<ListExam[]> 
     LEFT JOIN public.academic_exam_submissions s 
       ON s.exam_id = e.id 
      AND s.student_id = ${studentAccountId}
+    WHERE e.status = 'published'
     GROUP BY e.id, c.id, s.id
     ORDER BY e.start_date ASC
   `;
@@ -136,6 +137,7 @@ export const getPublicExamById = cache(async (examId: string, studentAccountId?:
       ON s.exam_id = e.id 
      AND s.student_id = ${studentAccountId || null}
     WHERE e.id = ${examId}
+      AND e.status = 'published'
   `;
 
   if (!e) return null;
@@ -222,6 +224,7 @@ export async function startOrResumeExamSession(examId: string, studentAccountId:
       LEAST(now() + (e.duration_minutes * interval '1 minute'), e.end_date)
     FROM public.academic_exams e
     WHERE e.id = ${examId}
+      AND e.status = 'published'
       AND now() BETWEEN e.start_date AND e.end_date
       AND EXISTS (
         SELECT 1 FROM public.academic_student_codes c

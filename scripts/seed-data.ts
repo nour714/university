@@ -22,6 +22,7 @@ import { RAW_EXAMS_DATA } from './data/exams';
 import { DEMO_REDEEMABLE_CODES } from './data/codes';
 import { INITIAL_NOTIFICATIONS } from './data/notifications';
 import { SEED_STUDENTS } from './data/student';
+import { SEED_INSTRUCTORS } from './data/instructors';
 
 const ExamKeyEntrySchema = z.object({
   correctOptionId: z.string().min(1, 'correctOptionId is required'),
@@ -150,6 +151,10 @@ async function seed(customOwnerUrl?: string) {
       WHERE course_id != ALL(${validCourseIds})
     `;
     await sql`
+      DELETE FROM public.instructor_courses
+      WHERE course_id != ALL(${validCourseIds})
+    `;
+    await sql`
       DELETE FROM public.academic_courses 
       WHERE id != ALL(${validCourseIds})
     `;
@@ -248,10 +253,11 @@ async function seed(customOwnerUrl?: string) {
       for (const student of SEED_STUDENTS) {
         const [acc] = await sql`
           INSERT INTO public.academic_accounts (
-            national_id, password_hash, must_change_password, is_active
+            national_id, role, password_hash, must_change_password, is_active
           ) VALUES (
-            ${student.nationalId}, ${passwordHash}, true, true
+            ${student.nationalId}, 'student', ${passwordHash}, true, true
           ) ON CONFLICT (national_id) DO UPDATE SET
+            role = 'student',
             password_hash = EXCLUDED.password_hash,
             must_change_password = true,
             is_active = true
@@ -329,8 +335,56 @@ async function seed(customOwnerUrl?: string) {
           `;
         }
       }
+
+      // 2B. Instructor Accounts (Non-Production only, idempotent)
+      const instructorPassword = process.env.SEED_INSTRUCTOR_PASSWORD || defaultSeedPassword;
+      const instructorPasswordHash = await hash(instructorPassword, {
+        memoryCost: 19456,
+        timeCost: 2,
+        outputLen: 32,
+        parallelism: 1,
+      });
+
+      console.log(`[SEED] Seeding ${SEED_INSTRUCTORS.length} instructor accounts and course ownerships...`);
+      for (const instructor of SEED_INSTRUCTORS) {
+        const [acc] = await sql`
+          INSERT INTO public.academic_accounts (
+            national_id, role, password_hash, must_change_password, is_active
+          ) VALUES (
+            ${instructor.nationalId}, 'instructor', ${instructorPasswordHash}, false, true
+          ) ON CONFLICT (national_id) DO UPDATE SET
+            role = 'instructor',
+            password_hash = EXCLUDED.password_hash,
+            must_change_password = false,
+            is_active = true
+          RETURNING id;
+        `;
+
+        await sql`
+          INSERT INTO public.academic_instructor_profiles (
+            id, full_name, title, email, department, faculty
+          ) VALUES (
+            ${acc.id}, ${instructor.fullName}, ${instructor.title},
+            ${instructor.email}, ${instructor.department}, ${instructor.faculty}
+          ) ON CONFLICT (id) DO UPDATE SET
+            full_name = EXCLUDED.full_name,
+            title = EXCLUDED.title,
+            email = EXCLUDED.email,
+            department = EXCLUDED.department,
+            faculty = EXCLUDED.faculty,
+            updated_at = now();
+        `;
+
+        for (const courseId of instructor.courseIds) {
+          await sql`
+            INSERT INTO public.instructor_courses (instructor_id, course_id)
+            VALUES (${acc.id}, ${courseId})
+            ON CONFLICT (instructor_id, course_id) DO NOTHING;
+          `;
+        }
+      }
     } else {
-      console.log('[SEED] Skipping student accounts (production mode or SEED_DEMO_PASSWORD not provided).');
+      console.log('[SEED] Skipping student & instructor accounts (production mode or SEED_DEMO_PASSWORD not provided).');
     }
 
     // 3. Seed Redeemable Codes (Hashed with CODE_PEPPER)

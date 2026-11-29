@@ -19,6 +19,7 @@ export default async function globalSetup() {
   const ownerUrl = `postgres://postgres:postgres@localhost:${testPort}/postgres?sslmode=disable`;
   const appUrl = `postgres://academic_app:test_app_pass_32_chars_minimum@localhost:${testPort}/postgres?sslmode=disable`;
   const graderUrl = `postgres://academic_grader:test_grader_pass_32_chars_minimum@localhost:${testPort}/postgres?sslmode=disable`;
+  const instructorUrl = `postgres://academic_instructor:test_instructor_pass_32_chars_minimum@localhost:${testPort}/postgres?sslmode=disable`;
 
   // Temporarily back up .env.local so Next.js doesn't try to connect to external Supabase
   const envLocalPath = path.join(process.cwd(), '.env.local');
@@ -36,6 +37,7 @@ export default async function globalSetup() {
     `DATABASE_URL_OWNER="${ownerUrl}"`,
     `DATABASE_URL_APP="${appUrl}"`,
     `DATABASE_URL_GRADER="${graderUrl}"`,
+    `INSTRUCTOR_DATABASE_URL="${instructorUrl}"`,
     'APP_SECRET="test_app_secret_32_characters_minimum_length"',
     'CODE_PEPPER="test_code_pepper_32_characters_minimum_length"',
     'CRON_SECRET="test_cron_secret_16_min"',
@@ -51,6 +53,7 @@ export default async function globalSetup() {
   process.env.DATABASE_URL_OWNER = ownerUrl;
   process.env.DATABASE_URL_APP = appUrl;
   process.env.DATABASE_URL_GRADER = graderUrl;
+  process.env.INSTRUCTOR_DATABASE_URL = instructorUrl;
   process.env.APP_SECRET = 'test_app_secret_32_characters_minimum_length';
   process.env.CODE_PEPPER = 'test_code_pepper_32_characters_minimum_length';
   process.env.CRON_SECRET = 'test_cron_secret_16_min';
@@ -103,6 +106,7 @@ export default async function globalSetup() {
   try {
     await ownerSql`ALTER ROLE academic_app WITH PASSWORD 'test_app_pass_32_chars_minimum';`;
     await ownerSql`ALTER ROLE academic_grader WITH PASSWORD 'test_grader_pass_32_chars_minimum';`;
+    await ownerSql`ALTER ROLE academic_instructor WITH PASSWORD 'test_instructor_pass_32_chars_minimum';`;
   } finally {
     await ownerSql.end();
   }

@@ -9,9 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default async function ChangePasswordPage() {
-  const student = await requireAuth({ allowMustChangePassword: true });
-  if (!student.mustChangePassword) {
-    redirect('/');
+  const account = await requireAuth({ allowMustChangePassword: true });
+  if (!account.mustChangePassword) {
+    redirect(account.role === 'instructor' ? '/doctor' : '/');
   }
-  return <ChangePasswordForm student={student.studentProfile} />;
+  return <ChangePasswordForm student={account.studentProfile} />;
 }

@@ -10,8 +10,12 @@ const SESSION_COOKIE_NAME =
 const MUST_CHANGE_COOKIE_NAME =
   process.env.NODE_ENV === 'production' && !isE2EHttp ? '__Host-mcp' : 'academic_mcp';
 
+const ROLE_COOKIE_NAME =
+  process.env.NODE_ENV === 'production' && !isE2EHttp ? '__Host-role' : 'academic_role';
+
 // Routes requiring authenticated session
-const PROTECTED_PREFIXES = ['/courses', '/exams', '/codes', '/settings', '/account', '/notifications'];
+const PROTECTED_PREFIXES = ['/courses', '/exams', '/codes', '/settings', '/account', '/notifications', '/doctor'];
+const STUDENT_ONLY_PREFIXES = ['/courses', '/exams', '/codes', '/settings', '/notifications'];
 
 /**
  * NOTE: The proxy is a routing hint, not a security boundary.
@@ -53,6 +57,25 @@ export function proxy(request: NextRequest) {
     if (!isAllowedForPasswordChange && isProtectedPath) {
       const changePasswordUrl = new URL('/account/change-password', request.url);
       return NextResponse.redirect(changePasswordUrl);
+    }
+  }
+
+  // 3b. Cross-role routing hints (DB-enforced authoritatively in Server Components/Actions/APIs)
+  const roleCookie = request.cookies.get(ROLE_COOKIE_NAME)?.value;
+  if (sessionCookie && roleCookie) {
+    const isDoctorRoute = pathname === '/doctor' || pathname.startsWith('/doctor/');
+    const isStudentOnlyRoute =
+      pathname === '/' ||
+      STUDENT_ONLY_PREFIXES.some(
+        (prefix) => pathname === prefix || pathname.startsWith(prefix + '/')
+      );
+
+    if (roleCookie === 'student' && isDoctorRoute) {
+      return NextResponse.redirect(new URL('/', request.url));
+    }
+
+    if (roleCookie === 'instructor' && isStudentOnlyRoute) {
+      return NextResponse.redirect(new URL('/doctor', request.url));
     }
   }
 

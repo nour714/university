@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { requireAuth } from '@/server/auth/requireAuth';
+import { requireStudent } from '@/server/auth/requireAuth';
 import { StudentHero } from '@/components/home/StudentHero';
 import { StudentStatsGrid } from '@/components/home/StudentStatsGrid';
 import { QuickCoursesAction } from '@/components/home/QuickCoursesAction';
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 export default async function HomePage() {
-  const authStudent = await requireAuth();
+  const authStudent = await requireStudent();
   const profile = authStudent.studentProfile;
 
   return (

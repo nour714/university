@@ -66,7 +66,7 @@ export function ChangePasswordForm({ student }: ChangePasswordFormProps) {
         sessionStorage.setItem('academic_tab_active', '1');
       }
       setTimeout(() => {
-        router.push('/');
+        router.push(res.role === 'instructor' ? '/doctor' : '/');
         router.refresh();
       }, 1000);
     } catch {

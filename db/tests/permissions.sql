@@ -295,12 +295,92 @@ END $$;
 RESET ROLE;
 
 -- ============================================================================
+-- TEST 2B: academic_instructor role (least privilege)
+-- ============================================================================
+
+SET ROLE academic_instructor;
+
+-- 2B.1 academic_instructor can read courses, profiles (read-only), and manage materials/exams/keys
+SELECT id, code, title FROM public.academic_courses WHERE id = 'test-course-01';
+SELECT id, full_name FROM public.academic_profiles WHERE id = '00000000-0000-0000-0000-000000000001'::uuid;
+SELECT id, national_id, role FROM public.academic_accounts WHERE id = '00000000-0000-0000-0000-000000000001'::uuid;
+SELECT correct_option_id FROM academic_private.exam_keys WHERE question_id = 'test-q-01';
+
+INSERT INTO academic_private.audit_log (actor, action, details)
+VALUES (null, 'TEST_INSTRUCTOR_AUDIT', '{"ok":true}'::jsonb);
+
+-- 2B.2 academic_instructor CANNOT read password_hash from academic_accounts (Must fail)
+DO $$
+BEGIN
+  BEGIN
+    PERFORM password_hash FROM public.academic_accounts LIMIT 1;
+    RAISE EXCEPTION 'TEST FAILED: academic_instructor was able to read password_hash';
+  EXCEPTION WHEN insufficient_privilege THEN
+    -- Expected PASS
+  END;
+END $$;
+
+-- 2B.3 academic_instructor CANNOT update or delete student accounts or profiles (Must fail)
+DO $$
+BEGIN
+  BEGIN
+    UPDATE public.academic_accounts SET password_hash = 'hijacked' WHERE id = '00000000-0000-0000-0000-000000000001'::uuid;
+    RAISE EXCEPTION 'TEST FAILED: academic_instructor was able to update academic_accounts';
+  EXCEPTION WHEN insufficient_privilege THEN
+    -- Expected PASS
+  END;
+
+  BEGIN
+    DELETE FROM public.academic_accounts WHERE id = '00000000-0000-0000-0000-000000000001'::uuid;
+    RAISE EXCEPTION 'TEST FAILED: academic_instructor was able to delete academic_accounts';
+  EXCEPTION WHEN insufficient_privilege THEN
+    -- Expected PASS
+  END;
+
+  BEGIN
+    UPDATE public.academic_profiles SET full_name = 'Tampered' WHERE id = '00000000-0000-0000-0000-000000000001'::uuid;
+    RAISE EXCEPTION 'TEST FAILED: academic_instructor was able to update academic_profiles';
+  EXCEPTION WHEN insufficient_privilege THEN
+    -- Expected PASS
+  END;
+
+  BEGIN
+    DELETE FROM public.academic_profiles WHERE id = '00000000-0000-0000-0000-000000000001'::uuid;
+    RAISE EXCEPTION 'TEST FAILED: academic_instructor was able to delete academic_profiles';
+  EXCEPTION WHEN insufficient_privilege THEN
+    -- Expected PASS
+  END;
+END $$;
+
+-- 2B.4 academic_instructor CANNOT read audit_log or mutate instructor_courses (Must fail)
+DO $$
+BEGIN
+  BEGIN
+    PERFORM * FROM academic_private.audit_log LIMIT 1;
+    RAISE EXCEPTION 'TEST FAILED: academic_instructor was able to select audit_log';
+  EXCEPTION WHEN insufficient_privilege THEN
+    -- Expected PASS
+  END;
+
+  BEGIN
+    INSERT INTO public.instructor_courses (instructor_id, course_id)
+    VALUES ('00000000-0000-0000-0000-000000000001'::uuid, 'test-course-01');
+    RAISE EXCEPTION 'TEST FAILED: academic_instructor was able to insert into instructor_courses';
+  EXCEPTION WHEN insufficient_privilege THEN
+    -- Expected PASS
+  END;
+END $$;
+
+RESET ROLE;
+
+-- ============================================================================
 -- TEST 4: Verification of role attributes (NOBYPASSRLS)
 -- ============================================================================
 DO $$
 DECLARE
   v_app_bypass boolean;
   v_grader_bypass boolean;
+  v_instructor_bypass boolean;
 BEGIN
   SELECT rolbypassrls INTO v_app_bypass FROM pg_roles WHERE rolname = 'academic_app';
   IF v_app_bypass THEN
@@ -310,6 +390,11 @@ BEGIN
   SELECT rolbypassrls INTO v_grader_bypass FROM pg_roles WHERE rolname = 'academic_grader';
   IF v_grader_bypass THEN
     RAISE EXCEPTION 'TEST FAILED: academic_grader has rolbypassrls = true';
+  END IF;
+
+  SELECT rolbypassrls INTO v_instructor_bypass FROM pg_roles WHERE rolname = 'academic_instructor';
+  IF v_instructor_bypass THEN
+    RAISE EXCEPTION 'TEST FAILED: academic_instructor has rolbypassrls = true';
   END IF;
 END $$;
 

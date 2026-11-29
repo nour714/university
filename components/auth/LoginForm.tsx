@@ -148,6 +148,8 @@ export function LoginForm({ reason: propReason }: LoginFormProps = {}) {
 
       if (res.mustChangePassword) {
         router.push('/account/change-password');
+      } else if (res.role === 'instructor') {
+        router.push('/doctor');
       } else {
         router.push('/');
       }

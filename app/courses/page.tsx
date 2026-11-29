@@ -1,5 +1,5 @@
 import { listCourses } from '@/server/courses/service';
-import { requireAuth } from '@/server/auth/requireAuth';
+import { requireStudent } from '@/server/auth/requireAuth';
 import { CoursesCatalog } from '@/components/courses/CoursesCatalog';
 import { GraduationCap } from 'lucide-react';
 
@@ -11,7 +11,7 @@ export const metadata = {
 };
 
 export default async function CoursesPage() {
-  const student = await requireAuth();
+  const student = await requireStudent();
   const studentLevel = student.studentProfile.levelNumber || 1;
   const courses = await listCourses(student.accountId, studentLevel);
 

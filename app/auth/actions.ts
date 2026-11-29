@@ -11,13 +11,14 @@ import {
   hashPassword,
   validatePasswordStrength,
 } from '@/server/auth/password';
-import { createSession, revokeSession, revokeAllAccountSessions } from '@/server/auth/session';
+import { createSession, revokeSession, revokeAllAccountSessions, AccountRole } from '@/server/auth/session';
 import {
   setSessionCookie,
   clearSessionCookie,
   getSessionCookie,
   setMustChangePasswordCookie,
   clearMustChangePasswordCookie,
+  setRoleCookie,
 } from '@/server/auth/cookies';
 import { requireAuth } from '@/server/auth/requireAuth';
 import {
@@ -35,7 +36,7 @@ import { logger } from '@/lib/log';
 import { LoginSchema, GENERIC_LOGIN_ERROR } from '@/lib/schemas';
 
 export type LoginActionResult =
-  | { success: true; mustChangePassword: boolean }
+  | { success: true; mustChangePassword: boolean; role: AccountRole }
   | { success: false; error: string };
 
 export async function loginAction(input: unknown): Promise<LoginActionResult> {
@@ -85,7 +86,7 @@ export async function loginAction(input: unknown): Promise<LoginActionResult> {
 
     // 2. Fetch account strictly by national_id
     const [account] = await appSql`
-      SELECT a.id, a.national_id, a.password_hash, a.must_change_password, a.failed_login_count, a.locked_until, a.is_active
+      SELECT a.id, a.national_id, a.role, a.password_hash, a.must_change_password, a.failed_login_count, a.locked_until, a.is_active
       FROM public.academic_accounts a
       WHERE a.national_id = ${normId}
     `;
@@ -149,9 +150,12 @@ export async function loginAction(input: unknown): Promise<LoginActionResult> {
        WHERE id = ${account.id}
     `;
 
+    const accountRole: AccountRole = account.role === 'instructor' ? 'instructor' : 'student';
+
     // Create opaque 256-bit session with IP & UA metadata
     const token = await createSession(account.id, { ip: clientIp, userAgent });
     await setSessionCookie(token);
+    await setRoleCookie(accountRole);
 
     if (account.must_change_password) {
       await setMustChangePasswordCookie();
@@ -163,13 +167,13 @@ export async function loginAction(input: unknown): Promise<LoginActionResult> {
     try {
       await appSql`
         INSERT INTO academic_private.audit_log (actor, action, details)
-        VALUES (${account.id}, 'LOGIN_SUCCESS', ${appSql.json({ identifier: maskIdentifier(normId) })})
+        VALUES (${account.id}, 'LOGIN_SUCCESS', ${appSql.json({ identifier: maskIdentifier(normId), role: accountRole })})
       `;
     } catch {
       // Audit failure non-blocking
     }
 
-    return { success: true, mustChangePassword: account.must_change_password };
+    return { success: true, mustChangePassword: account.must_change_password, role: accountRole };
   } catch (err) {
     logger.error('[loginAction error]:', err);
     return { success: false, error: 'حدث خطأ غير متوقع أثناء تسجيل الدخول. يرجى المحاولة مرة أخرى لاحقاً.' };
@@ -200,7 +204,7 @@ const ChangePasswordSchema = z.object({
 export async function changePasswordAction(
   currentPasswordInput: string,
   newPasswordInput: string
-): Promise<{ success: boolean; error?: string }> {
+): Promise<{ success: boolean; role?: AccountRole; error?: string }> {
   const parsed = ChangePasswordSchema.safeParse({
     currentPassword: currentPasswordInput,
     newPassword: newPasswordInput,
@@ -279,8 +283,9 @@ export async function changePasswordAction(
 
   revalidatePath('/account/change-password');
   revalidatePath('/', 'layout');
+  revalidatePath('/doctor', 'layout');
 
-  return { success: true };
+  return { success: true, role: student.role };
 }
 
 const PublicSupportTicketSchema = z.object({

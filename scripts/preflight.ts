@@ -45,7 +45,7 @@ export async function runPreflight(customUrl?: string): Promise<PreflightResult>
       const roles = await sql`
         SELECT rolname, rolsuper, rolbypassrls 
         FROM pg_roles 
-        WHERE rolname IN ('academic_app', 'academic_grader', 'postgres');
+        WHERE rolname IN ('academic_app', 'academic_grader', 'academic_instructor', 'postgres');
       `;
       info.roles = roles;
 
@@ -55,6 +55,9 @@ export async function runPreflight(customUrl?: string): Promise<PreflightResult>
         }
         if (role.rolname === 'academic_grader' && role.rolbypassrls) {
           failures.push("Role 'academic_grader' has rolbypassrls = true (must be false).");
+        }
+        if (role.rolname === 'academic_instructor' && role.rolbypassrls) {
+          failures.push("Role 'academic_instructor' has rolbypassrls = true (must be false).");
         }
       }
     } catch (err: unknown) {
@@ -67,6 +70,8 @@ export async function runPreflight(customUrl?: string): Promise<PreflightResult>
       'public.academic_accounts',
       'public.academic_sessions',
       'public.academic_profiles',
+      'public.academic_instructor_profiles',
+      'public.instructor_courses',
       'public.academic_courses',
       'public.academic_course_contents',
       'public.academic_student_codes',

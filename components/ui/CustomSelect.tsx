@@ -16,6 +16,8 @@ interface CustomSelectProps {
   options: SelectOption[];
   placeholder?: string;
   id?: string;
+  disabled?: boolean;
+  ariaLabel?: string;
 }
 
 export function CustomSelect({
@@ -24,6 +26,8 @@ export function CustomSelect({
   options,
   placeholder = 'اختر من القائمة...',
   id,
+  disabled = false,
+  ariaLabel,
 }: CustomSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -71,13 +75,19 @@ export function CustomSelect({
       <button
         id={id}
         type="button"
-        onClick={() => setIsOpen((prev) => !prev)}
+        disabled={disabled}
+        aria-label={ariaLabel}
+        onClick={() => {
+          if (!disabled) setIsOpen((prev) => !prev);
+        }}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
-        className={`w-full h-11 px-3.5 rounded-xl bg-slate-50 border text-right flex items-center justify-between gap-2 transition-all cursor-pointer outline-hidden ${
-          isOpen
-            ? 'bg-white border-blue-600 ring-2 ring-blue-100 shadow-sm'
-            : 'border-slate-200 hover:bg-slate-100/70 hover:border-slate-300'
+        className={`w-full h-11 px-3.5 rounded-xl bg-slate-50 border text-right flex items-center justify-between gap-2 transition-all outline-hidden ${
+          disabled
+            ? 'opacity-60 cursor-not-allowed border-slate-200'
+            : isOpen
+              ? 'bg-white border-blue-600 ring-2 ring-blue-100 shadow-sm cursor-pointer'
+              : 'border-slate-200 hover:bg-slate-100/70 hover:border-slate-300 cursor-pointer'
         }`}
       >
         <div className="flex items-center gap-2 truncate">

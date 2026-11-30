@@ -30,6 +30,7 @@ import {
   getStudentAttemptDetailAction,
   grantExamRetakeAction,
 } from '@/app/doctor/exams/actions';
+import { CustomSelect } from '@/components/ui/CustomSelect';
 
 interface ExamResultsViewProps {
   initialData: InstructorExamResultsData;
@@ -286,17 +287,19 @@ export function ExamResultsView({ initialData }: ExamResultsViewProps) {
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
-            <select
-              aria-label="ترتيب النتائج حسب"
-              value={sortField}
-              onChange={(e) => setSortField(e.target.value as SortField)}
-              className="h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm text-slate-900 font-bold"
-            >
-              <option value="submittedAt">وقت التسليم</option>
-              <option value="score">الدرجة</option>
-              <option value="percentage">النسبة المئوية</option>
-              <option value="name">اسم الطالب</option>
-            </select>
+            <div className="w-44">
+              <CustomSelect
+                ariaLabel="ترتيب النتائج حسب"
+                value={sortField}
+                onChange={(val) => setSortField(val as SortField)}
+                options={[
+                  { value: 'submittedAt', label: 'وقت التسليم' },
+                  { value: 'score', label: 'الدرجة' },
+                  { value: 'percentage', label: 'النسبة المئوية' },
+                  { value: 'name', label: 'اسم الطالب' },
+                ]}
+              />
+            </div>
 
             <button
               type="button"

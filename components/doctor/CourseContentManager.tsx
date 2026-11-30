@@ -33,6 +33,7 @@ import {
   deleteMaterialAction,
   reorderMaterialsAction,
 } from '@/app/doctor/courses/actions';
+import { CustomSelect } from '@/components/ui/CustomSelect';
 
 interface CourseContentManagerProps {
   course: InstructorCourseDetail;
@@ -625,21 +626,21 @@ export function CourseContentManager({ course }: CourseContentManagerProps) {
                 <label htmlFor="materialType" className="block text-xs font-bold text-slate-700 mb-1.5">
                   نوع المحتوى
                 </label>
-                <select
+                <CustomSelect
                   id="materialType"
                   value={formType}
-                  onChange={(e) => {
-                    setFormType(e.target.value as MaterialType);
+                  onChange={(val) => {
+                    setFormType(val as MaterialType);
                     setSelectedFile(null);
                     setFormError('');
                   }}
-                  className="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm text-slate-900 font-medium"
-                >
-                  <option value="file">محاضرة / شيت (PDF حتى 25MB)</option>
-                  <option value="image">صورة / مخطط توضيحي (PNG, JPG, WEBP حتى 5MB)</option>
-                  <option value="video">تسجيل فيديو (رابط HTTPS خارجي)</option>
-                  <option value="link">رابط مرجعي خارجي (HTTPS)</option>
-                </select>
+                  options={[
+                    { value: 'file', label: 'محاضرة / شيت (PDF حتى 25MB)', icon: <FileText className="w-4 h-4" /> },
+                    { value: 'image', label: 'صورة / مخطط توضيحي (PNG, JPG, WEBP حتى 5MB)', icon: <ImageIcon className="w-4 h-4" /> },
+                    { value: 'video', label: 'تسجيل فيديو (رابط HTTPS خارجي)', icon: <Video className="w-4 h-4" /> },
+                    { value: 'link', label: 'رابط مرجعي خارجي (HTTPS)', icon: <Link2 className="w-4 h-4" /> },
+                  ]}
+                />
               </div>
 
               <div>

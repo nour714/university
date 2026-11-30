@@ -26,6 +26,7 @@ import {
   generateCodesBatchAction,
   revokeCourseCodeAction,
 } from '@/app/doctor/students/actions';
+import { CustomSelect } from '@/components/ui/CustomSelect';
 
 interface StudentsAndCodesViewProps {
   courses: InstructorCourseSummary[];
@@ -212,19 +213,19 @@ export function StudentsAndCodesView({
           <label htmlFor="courseFilterSelect" className="block text-xs font-bold text-slate-700 mb-1">
             تصفية حسب المقرر
           </label>
-          <select
+          <CustomSelect
             id="courseFilterSelect"
             value={selectedCourseId}
-            onChange={(e) => setSelectedCourseId(e.target.value)}
-            className="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm text-slate-900 font-bold"
-          >
-            <option value="">كافة المقررات المسندة ({courses.length})</option>
-            {courses.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.code} — {c.title}
-              </option>
-            ))}
-          </select>
+            onChange={setSelectedCourseId}
+            options={[
+              { value: '', label: `كافة المقررات المسندة (${courses.length})` },
+              ...courses.map((c) => ({
+                value: c.id,
+                label: c.title,
+                badge: c.code,
+              })),
+            ]}
+          />
         </div>
 
         <div className="relative overflow-hidden">
@@ -294,18 +295,16 @@ export function StudentsAndCodesView({
                 <label htmlFor="batchCourse" className="block text-xs font-bold text-slate-700 mb-1">
                   المقرر المستهدف
                 </label>
-                <select
+                <CustomSelect
                   id="batchCourse"
                   value={selectedCourseId || courses[0]?.id || ''}
-                  onChange={(e) => setSelectedCourseId(e.target.value)}
-                  className="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm text-slate-900 font-bold"
-                >
-                  {courses.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.code} — {c.title}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setSelectedCourseId}
+                  options={courses.map((c) => ({
+                    value: c.id,
+                    label: c.title,
+                    badge: c.code,
+                  }))}
+                />
               </div>
 
               <div className="w-full sm:w-40">

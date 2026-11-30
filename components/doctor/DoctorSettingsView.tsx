@@ -23,6 +23,7 @@ import { sendCourseAnnouncementAction } from '@/app/doctor/settings/actions';
 import { changePasswordAction, logoutAction } from '@/app/auth/actions';
 import { clearSession } from '@/lib/repos/sessionRepo';
 import { useNotifications } from '@/context/NotificationContext';
+import { CustomSelect } from '@/components/ui/CustomSelect';
 
 interface DoctorSettingsViewProps {
   instructor: InstructorProfile;
@@ -297,18 +298,18 @@ export function DoctorSettingsView({ instructor, courses }: DoctorSettingsViewPr
               <label htmlFor="announcementCourse" className="block text-xs font-bold text-slate-700 mb-1.5">
                 المقرر الدراسي
               </label>
-              <select
+              <CustomSelect
                 id="announcementCourse"
                 value={courseId}
-                onChange={(e) => setCourseId(e.target.value)}
-                className="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-base sm:text-sm text-slate-900 font-bold transition-colors outline-none"
-              >
-                {courses.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.code} — {c.title}
-                  </option>
-                ))}
-              </select>
+                onChange={setCourseId}
+                placeholder="اختر المقرر الدراسي..."
+                options={courses.map((c) => ({
+                  value: c.id,
+                  label: c.title,
+                  badge: c.code,
+                  icon: <BookOpen className="w-4 h-4" />,
+                }))}
+              />
             </div>
 
             <div>

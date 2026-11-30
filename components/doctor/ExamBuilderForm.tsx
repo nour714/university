@@ -31,6 +31,7 @@ import {
   cancelExamAction,
   deleteExamAction,
 } from '@/app/doctor/exams/actions';
+import { CustomSelect } from '@/components/ui/CustomSelect';
 
 interface ExamBuilderFormProps {
   courses: InstructorCourseSummary[];
@@ -443,37 +444,35 @@ export function ExamBuilderForm({ courses, initialExam }: ExamBuilderFormProps) 
             <label htmlFor="examCourse" className="block text-xs font-bold text-slate-700 mb-1.5">
               المقرر الدراسي <span className="text-rose-500">*</span>
             </label>
-            <select
+            <CustomSelect
               id="examCourse"
               disabled={isLocked}
               value={courseId}
-              onChange={(e) => setCourseId(e.target.value)}
-              className="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm text-slate-900 font-medium disabled:opacity-60"
-            >
-              {courses.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.code} — {c.title}
-                </option>
-              ))}
-            </select>
+              onChange={setCourseId}
+              options={courses.map((c) => ({
+                value: c.id,
+                label: c.title,
+                badge: c.code,
+              }))}
+            />
           </div>
 
           <div>
             <label htmlFor="examType" className="block text-xs font-bold text-slate-700 mb-1.5">
               نوع التقييم
             </label>
-            <select
+            <CustomSelect
               id="examType"
               disabled={isLocked}
               value={type}
-              onChange={(e) => setType(e.target.value as typeof type)}
-              className="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm text-slate-900 font-medium disabled:opacity-60"
-            >
-              <option value="quiz">كويز دوري</option>
-              <option value="midterm">ميدتيرم فصلي</option>
-              <option value="practical">اختبار عملي</option>
-              <option value="final">امتحان نهائي</option>
-            </select>
+              onChange={(val) => setType(val as typeof type)}
+              options={[
+                { value: 'quiz', label: 'كويز دوري' },
+                { value: 'midterm', label: 'ميدتيرم فصلي' },
+                { value: 'practical', label: 'اختبار عملي' },
+                { value: 'final', label: 'امتحان نهائي' },
+              ]}
+            />
           </div>
 
           <div className="sm:col-span-2">

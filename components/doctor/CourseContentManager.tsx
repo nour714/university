@@ -370,9 +370,9 @@ export function CourseContentManager({ course }: CourseContentManagerProps) {
             <div className="flex items-center gap-2 flex-wrap">
               <Link
                 href="/doctor/courses"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-xl bg-white text-slate-900 text-xs font-bold hover:bg-slate-50 transition-colors"
+                className="group inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold transition-all active:scale-95"
               >
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
                 <span>مقرراتي</span>
               </Link>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-500/20 border border-blue-400/25 px-3 py-1 text-xs font-bold text-blue-100">
@@ -380,7 +380,15 @@ export function CourseContentManager({ course }: CourseContentManagerProps) {
                 <span>{course.code}</span>
               </span>
               <span className="text-xs text-blue-100/85 font-semibold">
-                {course.enrolledCount} طالب مسجل
+                {course.enrolledCount === 0
+                  ? 'لا يوجد طلاب مسجلون'
+                  : course.enrolledCount === 1
+                    ? 'طالب واحد مسجل'
+                    : course.enrolledCount === 2
+                      ? 'طالبان مسجلان'
+                      : course.enrolledCount <= 10
+                        ? `${course.enrolledCount} طلاب مسجلين`
+                        : `${course.enrolledCount} طالباً مسجلاً`}
               </span>
             </div>
             <h1 className="text-lg sm:text-2xl font-extrabold truncate">{course.title}</h1>
@@ -389,7 +397,7 @@ export function CourseContentManager({ course }: CourseContentManagerProps) {
           <button
             type="button"
             onClick={openAddModal}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs sm:text-sm font-extrabold shadow-sm shadow-blue-600/20 cursor-pointer transition-all shrink-0"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-white hover:bg-slate-50 active:scale-95 text-slate-900 text-xs sm:text-sm font-extrabold shadow-sm cursor-pointer transition-all shrink-0"
           >
             <Plus className="w-4 h-4 stroke-[2.5]" />
             <span>إضافة محتوى جديد</span>

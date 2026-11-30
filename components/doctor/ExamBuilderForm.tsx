@@ -419,7 +419,7 @@ export function ExamBuilderForm({ courses, initialExam }: ExamBuilderFormProps) 
       {feedback && (
         <div
           role={feedback.type === 'error' ? 'alert' : 'status'}
-          className={`p-3.5 rounded-2xl border text-xs sm:text-sm font-bold flex items-center gap-2 ${
+          className={`p-3.5 rounded-2xl border text-xs sm:text-sm font-bold flex items-center gap-2 animate-slideIn ${
             feedback.type === 'success'
               ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
               : 'bg-rose-50 border-rose-200 text-rose-900'
@@ -811,9 +811,9 @@ export function ExamBuilderForm({ courses, initialExam }: ExamBuilderFormProps) 
           role="dialog"
           aria-modal="true"
           aria-labelledby="bulkImportTitle"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-fadeIn"
         >
-          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto space-y-4">
+          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200/90 max-h-[90vh] overflow-y-auto space-y-4 animate-slideIn">
             <div className="flex items-center justify-between gap-2">
               <h2 id="bulkImportTitle" className="text-lg font-extrabold text-slate-900">
                 الاستيراد السريع لبنك الأسئلة (JSON / CSV)

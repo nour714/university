@@ -53,7 +53,7 @@ export default async function DoctorCoursesPage() {
             <Link
               key={course.id}
               href={`/doctor/courses/${course.id}`}
-              className="group bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:border-blue-400 hover:shadow-md transition-all flex flex-col justify-between overflow-hidden focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500"
+              className="group bg-white rounded-2xl border border-slate-200/90 shadow-xs hover:border-blue-400 hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between overflow-hidden focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500"
             >
               <div className="p-4 sm:p-5 space-y-2.5">
                 <div className="flex items-center justify-between gap-2 flex-wrap">

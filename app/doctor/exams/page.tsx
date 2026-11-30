@@ -45,7 +45,7 @@ export default async function DoctorExamsPage() {
           <div className="flex items-center gap-2 flex-wrap">
             <Link
               href="/doctor/exams/new"
-              className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold shadow-sm shadow-blue-600/20 transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-extrabold shadow-sm shadow-blue-600/20 transition-all"
             >
               <Plus className="w-4 h-4 stroke-[2.5]" />
               <span>إنشاء امتحان جديد</span>
@@ -53,7 +53,7 @@ export default async function DoctorExamsPage() {
 
             <Link
               href="/doctor"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-xl bg-white text-slate-900 text-xs font-bold hover:bg-slate-50 transition-colors shadow-xs"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-xl bg-white text-slate-900 text-xs font-bold hover:bg-slate-50 active:scale-95 transition-all shadow-xs"
             >
               <ArrowRight className="w-4 h-4" />
               <span>الرئيسية</span>
@@ -86,14 +86,17 @@ export default async function DoctorExamsPage() {
             return (
               <div
                 key={exam.id}
-                className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs hover:border-blue-400 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs hover:border-blue-400 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
               >
                 <div className="space-y-1.5 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="px-2.5 py-0.5 rounded-lg bg-[#172554] text-white text-xs font-extrabold">
                       {exam.courseCode}
                     </span>
-                    <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${statusMeta.cls}`}>
+                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${statusMeta.cls}`}>
+                      {exam.status === 'published' && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true" />
+                      )}
                       {statusMeta.label}
                     </span>
                     <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200 text-[11px] font-bold">
@@ -122,7 +125,7 @@ export default async function DoctorExamsPage() {
                 <div className="flex items-center gap-2 shrink-0 flex-wrap">
                   <Link
                     href={`/doctor/exams/${exam.id}/results`}
-                    className="min-h-[44px] px-4 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors"
+                    className="min-h-[44px] px-4 rounded-xl bg-blue-50 hover:bg-blue-100 active:scale-95 text-blue-800 border border-blue-200 text-xs font-extrabold inline-flex items-center gap-1.5 transition-all"
                   >
                     <Users className="w-4 h-4" />
                     <span>النتائج والتحليلات</span>
@@ -130,7 +133,7 @@ export default async function DoctorExamsPage() {
 
                   <Link
                     href={`/doctor/exams/${exam.id}/edit`}
-                    className="min-h-[44px] px-4 rounded-xl bg-slate-900 hover:bg-blue-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors"
+                    className="min-h-[44px] px-4 rounded-xl bg-slate-900 hover:bg-blue-700 active:scale-95 text-white text-xs font-extrabold inline-flex items-center gap-1.5 transition-all"
                   >
                     <Edit3 className="w-4 h-4" />
                     <span>{exam.isLocked ? 'إدارة الموعد' : 'تعديل الامتحان'}</span>

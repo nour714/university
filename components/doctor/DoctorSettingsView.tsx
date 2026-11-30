@@ -164,7 +164,7 @@ export function DoctorSettingsView({ instructor, courses }: DoctorSettingsViewPr
           {annFeedback && (
             <div
               role={annFeedback.type === 'error' ? 'alert' : 'status'}
-              className={`p-3 rounded-xl border text-xs font-bold flex items-center gap-2 ${
+              className={`p-3 rounded-xl border text-xs font-bold flex items-center gap-2 animate-slideIn ${
                 annFeedback.type === 'success'
                   ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
                   : 'bg-rose-50 border-rose-200 text-rose-900'
@@ -268,7 +268,7 @@ export function DoctorSettingsView({ instructor, courses }: DoctorSettingsViewPr
             {pwFeedback && (
               <div
                 role={pwFeedback.type === 'error' ? 'alert' : 'status'}
-                className={`p-3 rounded-xl border text-xs font-bold flex items-center gap-2 ${
+                className={`p-3 rounded-xl border text-xs font-bold flex items-center gap-2 animate-slideIn ${
                   pwFeedback.type === 'success'
                     ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
                     : 'bg-rose-50 border-rose-200 text-rose-900'
@@ -331,7 +331,7 @@ export function DoctorSettingsView({ instructor, courses }: DoctorSettingsViewPr
               <button
                 type="submit"
                 disabled={pwSaving}
-                className="w-full min-h-[44px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-extrabold shadow-sm shadow-blue-600/20 transition-colors cursor-pointer disabled:opacity-60"
+                className="w-full min-h-[44px] rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs sm:text-sm font-extrabold shadow-sm shadow-blue-600/20 transition-all cursor-pointer disabled:opacity-60"
               >
                 {pwSaving ? 'جارٍ التحديث...' : 'تحديث كلمة المرور'}
               </button>

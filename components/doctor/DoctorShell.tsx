@@ -293,7 +293,7 @@ export function DoctorShell({ instructor, children }: DoctorShellProps) {
                   </span>
                 </div>
                 <div
-                  className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-sm shadow-blue-600/20 shrink-0"
+                  className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-sm shadow-blue-600/20 hover:scale-105 hover:shadow-md hover:shadow-blue-600/30 transition-all duration-200 shrink-0"
                   aria-hidden="true"
                 >
                   <User className="w-4.5 h-4.5 stroke-[2.4]" />
@@ -302,18 +302,28 @@ export function DoctorShell({ instructor, children }: DoctorShellProps) {
 
               <Link
                 href="/doctor/settings"
-                className="min-w-[44px] min-h-[44px] w-11 h-11 rounded-full bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 flex items-center justify-center transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500"
+                className={`group min-w-[44px] min-h-[44px] w-11 h-11 rounded-full border flex items-center justify-center transition-all duration-200 active:scale-95 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 ${
+                  pathname.startsWith('/doctor/settings')
+                    ? 'bg-blue-600 text-white border-blue-600 shadow-sm shadow-blue-600/30'
+                    : 'bg-slate-50 hover:bg-blue-50/80 text-slate-700 hover:text-blue-600 border-slate-200/90 shadow-2xs'
+                }`}
                 title="الإعلانات والإعدادات"
                 aria-label="الإعلانات والإعدادات"
               >
-                <Settings className="w-4.5 h-4.5" />
+                <Settings
+                  className={`w-4.5 h-4.5 stroke-[2.2] transition-transform duration-700 ease-in-out group-hover:rotate-180 ${
+                    pathname.startsWith('/doctor/settings')
+                      ? 'text-white'
+                      : 'text-slate-700 group-hover:text-blue-600'
+                  }`}
+                />
               </Link>
 
               <button
                 type="button"
                 onClick={handleLogout}
                 disabled={loggingOut}
-                className="lg:hidden min-w-[44px] min-h-[44px] w-11 h-11 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 flex items-center justify-center transition-colors cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-rose-500"
+                className="lg:hidden min-w-[44px] min-h-[44px] w-11 h-11 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 flex items-center justify-center transition-all duration-200 active:scale-95 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-rose-500"
                 title="تسجيل الخروج"
                 aria-label="تسجيل الخروج"
               >

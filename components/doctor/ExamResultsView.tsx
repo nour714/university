@@ -186,7 +186,7 @@ export function ExamResultsView({ initialData }: ExamResultsViewProps) {
       {banner && (
         <div
           role={banner.type === 'error' ? 'alert' : 'status'}
-          className={`p-3.5 rounded-2xl border text-xs sm:text-sm font-bold flex items-center justify-between gap-2 ${
+          className={`p-3.5 rounded-2xl border text-xs sm:text-sm font-bold flex items-center justify-between gap-2 animate-slideIn ${
             banner.type === 'success'
               ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
               : 'bg-rose-50 border-rose-200 text-rose-900'
@@ -402,9 +402,9 @@ export function ExamResultsView({ initialData }: ExamResultsViewProps) {
           role="dialog"
           aria-modal="true"
           aria-labelledby="attemptReviewTitle"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-fadeIn"
         >
-          <div className="bg-white rounded-3xl max-w-3xl w-full p-6 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto space-y-5">
+          <div className="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-2xl border border-slate-200/90 max-h-[90vh] overflow-y-auto space-y-5 animate-slideIn">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 id="attemptReviewTitle" className="text-lg font-extrabold text-slate-900">
@@ -530,11 +530,11 @@ export function ExamResultsView({ initialData }: ExamResultsViewProps) {
           role="dialog"
           aria-modal="true"
           aria-labelledby="grantRetakeTitle"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-fadeIn"
         >
           <form
             onSubmit={handleGrantRetake}
-            className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4"
+            className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200/90 space-y-4 animate-slideIn"
           >
             <div className="flex items-center justify-between gap-2">
               <h2 id="grantRetakeTitle" className="text-lg font-extrabold text-slate-900">

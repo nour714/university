@@ -226,10 +226,10 @@ export function DoctorDashboardView({ instructor, dashboard }: DoctorDashboardVi
             <h2 className="text-base sm:text-lg font-extrabold text-[#172554]">مقرراتي الدراسية</h2>
             <Link
               href="/doctor/courses"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 hover:text-blue-900 min-h-[44px] px-2"
+              className="group inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 hover:text-blue-900 min-h-[44px] px-2 transition-colors"
             >
               <span>إدارة المحتوى</span>
-              <ArrowLeft className="w-3.5 h-3.5" />
+              <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-1 transition-transform" />
             </Link>
           </div>
 
@@ -242,7 +242,7 @@ export function DoctorDashboardView({ instructor, dashboard }: DoctorDashboardVi
               {dashboard.courses.map((course) => (
                 <div
                   key={course.id}
-                  className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80 hover:border-blue-300 hover:bg-white hover:shadow-sm transition-all duration-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap mb-1">
@@ -284,10 +284,10 @@ export function DoctorDashboardView({ instructor, dashboard }: DoctorDashboardVi
             <h2 className="text-base sm:text-lg font-extrabold text-[#172554]">أحدث تسليمات الطلاب</h2>
             <Link
               href="/doctor/exams"
-              className="inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 hover:text-blue-900 min-h-[44px] px-2"
+              className="group inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 hover:text-blue-900 min-h-[44px] px-2 transition-colors"
             >
               <span>كل الامتحانات</span>
-              <ArrowLeft className="w-3.5 h-3.5" />
+              <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-1 transition-transform" />
             </Link>
           </div>
 
@@ -304,7 +304,7 @@ export function DoctorDashboardView({ instructor, dashboard }: DoctorDashboardVi
               {dashboard.latestSubmissions.map((sub) => (
                 <div
                   key={sub.submissionId}
-                  className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200/80 flex items-center justify-between gap-3"
+                  className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200/80 hover:border-blue-300 hover:bg-white hover:shadow-sm transition-all duration-200 flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0">
                     <p className="text-sm font-extrabold text-slate-900 truncate">

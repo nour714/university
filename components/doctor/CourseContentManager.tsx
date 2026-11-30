@@ -388,7 +388,7 @@ export function CourseContentManager({ course }: CourseContentManagerProps) {
           <button
             type="button"
             onClick={openAddModal}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-extrabold shadow-sm shadow-blue-600/20 cursor-pointer transition-colors shrink-0"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs sm:text-sm font-extrabold shadow-sm shadow-blue-600/20 cursor-pointer transition-all shrink-0"
           >
             <Plus className="w-4 h-4 stroke-[2.5]" />
             <span>إضافة محتوى جديد</span>
@@ -400,7 +400,7 @@ export function CourseContentManager({ course }: CourseContentManagerProps) {
       {banner && (
         <div
           role="status"
-          className={`p-3.5 rounded-2xl border text-xs sm:text-sm font-bold flex items-center justify-between gap-2 ${
+          className={`p-3.5 rounded-2xl border text-xs sm:text-sm font-bold flex items-center justify-between gap-2 animate-slideIn ${
             banner.type === 'success'
               ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
               : 'bg-rose-50 border-rose-200 text-rose-900'
@@ -474,7 +474,7 @@ export function CourseContentManager({ course }: CourseContentManagerProps) {
             return (
               <div
                 key={item.id}
-                className={`bg-white rounded-2xl p-4 sm:p-5 border shadow-xs transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+                className={`bg-white rounded-2xl p-4 sm:p-5 border shadow-xs transition-all duration-200 hover:shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
                   item.isArchived ? 'border-amber-200 bg-amber-50/30' : 'border-slate-200/90 hover:border-blue-400'
                 }`}
               >
@@ -596,9 +596,9 @@ export function CourseContentManager({ course }: CourseContentManagerProps) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="addMaterialTitle"
-            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm"
+            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-fadeIn"
           >
-            <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl border border-slate-200/90">
+            <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl border border-slate-200/90 animate-slideIn">
             <div className="flex items-center justify-between gap-2 mb-4">
               <h2 id="addMaterialTitle" className="text-lg font-extrabold text-slate-900">
                 إضافة محتوى تعليمي جديد
@@ -756,9 +756,9 @@ export function CourseContentManager({ course }: CourseContentManagerProps) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="editMaterialTitle"
-            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm"
+            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-fadeIn"
           >
-            <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl border border-slate-200/90">
+            <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl border border-slate-200/90 animate-slideIn">
             <div className="flex items-center justify-between gap-2 mb-4">
               <h2 id="editMaterialTitle" className="text-lg font-extrabold text-slate-900">
                 تعديل بيانات المحتوى
@@ -869,9 +869,9 @@ export function CourseContentManager({ course }: CourseContentManagerProps) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="deleteMaterialTitle"
-            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm"
+            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-fadeIn"
           >
-            <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl border border-slate-200/90 space-y-4">
+            <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl border border-slate-200/90 space-y-4 animate-slideIn">
             <h2 id="deleteMaterialTitle" className="text-lg font-extrabold text-slate-900">
               تأكيد حذف المحتوى
             </h2>

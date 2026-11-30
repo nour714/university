@@ -191,7 +191,7 @@ export function StudentsAndCodesView({
       {banner && (
         <div
           role={banner.type === 'error' ? 'alert' : 'status'}
-          className={`p-3.5 rounded-2xl border text-xs sm:text-sm font-bold flex items-center justify-between gap-2 ${
+          className={`p-3.5 rounded-2xl border text-xs sm:text-sm font-bold flex items-center justify-between gap-2 animate-slideIn ${
             banner.type === 'success'
               ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
               : 'bg-rose-50 border-rose-200 text-rose-900'
@@ -346,7 +346,7 @@ export function StudentsAndCodesView({
 
           {/* One-Time Plaintext Display */}
           {generatedBatch && generatedBatch.length > 0 && (
-            <div className="bg-amber-50 rounded-2xl p-5 border border-amber-300 space-y-3">
+            <div className="bg-amber-50 rounded-2xl p-5 border border-amber-300 space-y-3 animate-slideIn">
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div>
                   <h3 className="text-sm font-extrabold text-amber-950">

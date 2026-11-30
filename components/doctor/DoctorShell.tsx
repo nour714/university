@@ -283,23 +283,6 @@ export function DoctorShell({ instructor, children }: DoctorShellProps) {
             </div>
 
             <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-              <div className="hidden sm:flex items-center gap-2.5">
-                <div className="flex flex-col text-left">
-                  <span className="text-xs sm:text-sm font-bold text-slate-800 leading-tight">
-                    {instructor.fullName}
-                  </span>
-                  <span className="text-[11px] text-slate-600 font-medium leading-tight">
-                    {instructor.title}
-                  </span>
-                </div>
-                <div
-                  className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-sm shadow-blue-600/20 hover:scale-105 hover:shadow-md hover:shadow-blue-600/30 transition-all duration-200 shrink-0"
-                  aria-hidden="true"
-                >
-                  <User className="w-4.5 h-4.5 stroke-[2.4]" />
-                </div>
-              </div>
-
               <Link
                 href="/doctor/settings"
                 className={`group min-w-[44px] min-h-[44px] w-11 h-11 rounded-full border flex items-center justify-center transition-all duration-200 active:scale-95 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 ${
@@ -318,6 +301,23 @@ export function DoctorShell({ instructor, children }: DoctorShellProps) {
                   }`}
                 />
               </Link>
+
+              <div className="hidden sm:flex items-center gap-2.5">
+                <div className="flex flex-col text-right">
+                  <span className="text-xs sm:text-sm font-bold text-slate-800 leading-tight">
+                    {instructor.fullName}
+                  </span>
+                  <span className="text-[11px] text-slate-600 font-medium leading-tight">
+                    {instructor.title}
+                  </span>
+                </div>
+                <div
+                  className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-sm shadow-blue-600/20 hover:scale-105 hover:shadow-md hover:shadow-blue-600/30 transition-all duration-200 shrink-0"
+                  aria-hidden="true"
+                >
+                  <User className="w-4.5 h-4.5 stroke-[2.4]" />
+                </div>
+              </div>
 
               <button
                 type="button"

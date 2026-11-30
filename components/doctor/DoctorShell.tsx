@@ -302,22 +302,25 @@ export function DoctorShell({ instructor, children }: DoctorShellProps) {
                 />
               </Link>
 
-              <div className="hidden sm:flex items-center gap-2.5">
-                <div className="flex flex-col text-right">
-                  <span className="text-xs sm:text-sm font-bold text-slate-800 leading-tight">
+              <Link
+                href="/doctor"
+                className="flex items-center transition-all duration-200 cursor-pointer group outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 rounded-full min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 justify-center"
+                title={`الملف الأكاديمي - ${instructor.fullName}`}
+                aria-label={`الملف الشخصي: ${instructor.fullName} - ${instructor.title}`}
+              >
+                <div className="w-11 h-11 sm:w-10 sm:h-10 min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 rounded-full bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center font-bold text-xs shadow-sm shadow-blue-600/20 group-hover:scale-105 group-hover:shadow-md group-hover:shadow-blue-600/30 group-focus-visible:scale-105 transition-all duration-200 ease-out shrink-0">
+                  <User className="w-4.5 h-4.5 stroke-[2.5]" />
+                </div>
+
+                <div className="text-right hidden sm:flex flex-col max-w-0 opacity-0 overflow-hidden group-hover:max-w-[280px] group-hover:opacity-100 group-hover:ms-2.5 group-focus-within:max-w-[280px] group-focus-within:opacity-100 group-focus-within:ms-2.5 transition-all duration-200 ease-in-out whitespace-nowrap pointer-events-none group-hover:pointer-events-auto group-focus-within:pointer-events-auto">
+                  <p className="text-xs sm:text-sm font-bold text-slate-800 group-hover:text-blue-600 group-focus-within:text-blue-600 transition-colors leading-tight">
                     {instructor.fullName}
-                  </span>
-                  <span className="text-[11px] text-slate-600 font-medium leading-tight">
+                  </p>
+                  <p className="text-[10px] text-slate-500 font-medium mt-0.5 leading-tight">
                     {instructor.title}
-                  </span>
+                  </p>
                 </div>
-                <div
-                  className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-sm shadow-blue-600/20 hover:scale-105 hover:shadow-md hover:shadow-blue-600/30 transition-all duration-200 shrink-0"
-                  aria-hidden="true"
-                >
-                  <User className="w-4.5 h-4.5 stroke-[2.4]" />
-                </div>
-              </div>
+              </Link>
 
               <button
                 type="button"

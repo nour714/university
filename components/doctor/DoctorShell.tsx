@@ -14,6 +14,7 @@ import {
   ChevronRight,
   Sparkles,
   GraduationCap,
+  User,
 } from 'lucide-react';
 import { InstructorProfile } from '@/types/instructor';
 import { logoutAction } from '@/app/auth/actions';
@@ -105,19 +106,29 @@ export function DoctorShell({ instructor, children }: DoctorShellProps) {
                 aria-expanded={isExpanded}
               >
                 <div className="relative shrink-0 flex items-center justify-center">
-                  <div className="relative w-12 h-12 rounded-full bg-white/95 border-2 border-blue-300/80 flex items-center justify-center p-1.5 shrink-0 shadow-lg shadow-blue-500/25 overflow-hidden">
+                  {/* Luminous Glow Halo */}
+                  <span
+                    className="absolute -inset-1 rounded-full bg-gradient-to-tr from-blue-400/40 via-cyan-400/35 to-amber-300/30 blur-xs animate-pulse pointer-events-none"
+                    aria-hidden="true"
+                  />
+                  {/* Wave Ripple Animation */}
+                  <span
+                    className="absolute inset-0 rounded-full bg-white/30 animate-white-wave pointer-events-none"
+                    aria-hidden="true"
+                  />
+                  <div className="relative w-12 h-12 rounded-full bg-white/95 backdrop-blur-xs border-2 border-blue-300/80 flex items-center justify-center p-1.5 shrink-0 shadow-lg shadow-blue-500/25 ring-2 ring-blue-400/50 ring-offset-2 ring-offset-[#172554] hover:scale-105 hover:ring-blue-300 hover:shadow-[0_0_20px_rgba(56,189,248,0.5)] transition-all duration-300 overflow-hidden">
                     {!logoError ? (
                       <Image
                         src="/logo.png"
                         alt="شعار كلية الذكاء الاصطناعي - جامعة كفر الشيخ"
                         width={40}
                         height={40}
-                        className="w-full h-full object-contain select-none"
+                        className="w-full h-full object-contain filter brightness-110 contrast-105 drop-shadow-[0_2px_6px_rgba(23,37,84,0.3)] select-none"
                         priority
                         onError={() => setLogoError(true)}
                       />
                     ) : (
-                      <Sparkles className="w-5 h-5 text-blue-700" />
+                      <Sparkles className="w-5 h-5 text-amber-400 animate-pulse" />
                     )}
                   </div>
                 </div>
@@ -260,21 +271,33 @@ export function DoctorShell({ instructor, children }: DoctorShellProps) {
                     <GraduationCap className="w-3 h-3 text-amber-300 shrink-0" />
                     <span>بوابة أعضاء هيئة التدريس</span>
                   </span>
+                  <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[10px] font-bold border border-blue-200/60">
+                    <Sparkles className="w-2.5 h-2.5 text-blue-600" />
+                    <span>جامعة كفر الشيخ</span>
+                  </span>
                 </div>
-                <p className="text-xs sm:text-sm font-extrabold text-slate-800 tracking-tight truncate mt-0.5">
-                  كلية الذكاء الاصطناعي • جامعة كفر الشيخ
-                </p>
+                <h2 className="text-xs sm:text-base font-extrabold text-slate-800 tracking-tight truncate mt-0.5 leading-snug">
+                  كلية الذكاء الاصطناعي
+                </h2>
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-              <div className="hidden sm:flex flex-col text-left">
-                <span className="text-xs sm:text-sm font-bold text-slate-900 leading-tight">
-                  {instructor.fullName}
-                </span>
-                <span className="text-[11px] text-slate-600 font-medium leading-tight">
-                  {instructor.title}
-                </span>
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+              <div className="hidden sm:flex items-center gap-2.5">
+                <div className="flex flex-col text-left">
+                  <span className="text-xs sm:text-sm font-bold text-slate-800 leading-tight">
+                    {instructor.fullName}
+                  </span>
+                  <span className="text-[11px] text-slate-600 font-medium leading-tight">
+                    {instructor.title}
+                  </span>
+                </div>
+                <div
+                  className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shadow-sm shadow-blue-600/20 shrink-0"
+                  aria-hidden="true"
+                >
+                  <User className="w-4.5 h-4.5 stroke-[2.4]" />
+                </div>
               </div>
 
               <Link
@@ -324,18 +347,22 @@ export function DoctorShell({ instructor, children }: DoctorShellProps) {
                     <Link
                       href={item.href}
                       aria-current={item.isActive ? 'page' : undefined}
-                      className="relative -mt-3 shrink-0 flex items-center justify-center focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden rounded-full min-w-[44px] min-h-[44px]"
+                      className="relative -mt-3.5 shrink-0 flex items-center justify-center focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:outline-hidden rounded-full min-w-[44px] min-h-[44px]"
                       title={item.title}
                       aria-label={item.title}
                     >
+                      <span
+                        className="absolute inset-0 rounded-full bg-amber-400/40 animate-gold-wave pointer-events-none"
+                        aria-hidden="true"
+                      />
                       <div
-                        className={`w-12 h-12 rounded-full bg-gradient-to-br from-amber-400 via-amber-500 to-amber-600 border-2 border-amber-200 text-[#172554] flex items-center justify-center shadow-lg transition-all shrink-0 ${
+                        className={`w-12 h-12 rounded-full bg-gradient-to-br from-amber-400 via-amber-500 to-amber-600 border-2 border-amber-200 text-[#172554] flex items-center justify-center shadow-lg transition-all shrink-0 animate-gold-pulse ${
                           item.isActive
-                            ? 'ring-4 ring-amber-300 scale-105'
-                            : 'ring-4 ring-[#172554] active:scale-95'
+                            ? 'ring-4 ring-amber-300 shadow-amber-400/70 scale-105'
+                            : 'ring-4 ring-[#172554] shadow-amber-500/35 active:scale-95'
                         }`}
                       >
-                        <Icon className="w-5.5 h-5.5 stroke-[2.3]" />
+                        <Icon className="w-6 h-6 stroke-[2.3] drop-shadow-2xs" />
                       </div>
                     </Link>
                   </div>

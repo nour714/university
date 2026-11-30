@@ -22,35 +22,41 @@ export default async function DoctorExamsPage() {
 
   return (
     <div className="space-y-6 animate-fadeIn">
-      <div className="bg-gradient-to-l from-[#172554] to-blue-900 rounded-2xl p-5 sm:p-6 text-white shadow-lg flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-white/10 flex items-center justify-center shrink-0">
-            <ClipboardCheck className="w-5 h-5 text-amber-300" />
+      <div className="relative overflow-hidden rounded-[24px] sm:rounded-[28px] bg-gradient-to-br from-[#0b1329] via-[#172554] to-[#1e1b4b] p-5 sm:p-6 text-white shadow-xl border border-blue-800/40">
+        <div
+          className="absolute -top-20 -left-20 w-64 h-64 rounded-full bg-blue-500/15 blur-3xl pointer-events-none"
+          aria-hidden="true"
+        />
+        <div className="relative z-10 flex items-center justify-between gap-3 flex-wrap">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
+              <ClipboardCheck className="w-5 h-5 text-amber-300" />
+            </div>
+            <div>
+              <h1 className="text-lg sm:text-2xl font-extrabold">إدارة الامتحانات</h1>
+              <p className="text-xs sm:text-sm text-blue-100">
+                إنشاء ونشر الامتحانات وبنوك الأسئلة لمقررات {instructor.instructorProfile.fullName}
+              </p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-lg sm:text-2xl font-extrabold">إدارة الامتحانات</h1>
-            <p className="text-xs sm:text-sm text-blue-100">
-              إنشاء ونشر الامتحانات وبنوك الأسئلة لمقررات {instructor.instructorProfile.fullName}
-            </p>
+
+          <div className="flex items-center gap-2 flex-wrap">
+            <Link
+              href="/doctor/exams/new"
+              className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-xl bg-amber-400 hover:bg-amber-300 text-[#172554] text-xs font-extrabold shadow-md transition-colors"
+            >
+              <Plus className="w-4 h-4 stroke-[2.5]" />
+              <span>إنشاء امتحان جديد</span>
+            </Link>
+
+            <Link
+              href="/doctor"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-xl bg-white text-slate-900 text-xs font-bold hover:bg-slate-50 transition-colors shadow-xs"
+            >
+              <ArrowRight className="w-4 h-4" />
+              <span>الرئيسية</span>
+            </Link>
           </div>
-        </div>
-
-        <div className="flex items-center gap-2 flex-wrap">
-          <Link
-            href="/doctor/exams/new"
-            className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-xl bg-amber-400 hover:bg-amber-300 text-[#172554] text-xs font-extrabold shadow-md"
-          >
-            <Plus className="w-4 h-4 stroke-[2.5]" />
-            <span>إنشاء امتحان جديد</span>
-          </Link>
-
-          <Link
-            href="/doctor"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-xl bg-white text-slate-900 text-xs font-bold hover:bg-slate-50"
-          >
-            <ArrowRight className="w-4 h-4" />
-            <span>الرئيسية</span>
-          </Link>
         </div>
       </div>
 
@@ -78,7 +84,7 @@ export default async function DoctorExamsPage() {
             return (
               <div
                 key={exam.id}
-                className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-md shadow-slate-200/40 hover:border-blue-300 hover:shadow-lg transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4"
               >
                 <div className="space-y-1.5 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">

@@ -156,26 +156,32 @@ export function StudentsAndCodesView({
   return (
     <div className="space-y-6 animate-fadeIn pb-6">
       {/* Header */}
-      <div className="bg-gradient-to-l from-[#172554] to-blue-900 rounded-2xl p-5 sm:p-6 text-white shadow-lg flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-white/10 flex items-center justify-center shrink-0">
-            <Users className="w-5 h-5 text-amber-300" />
+      <div className="relative overflow-hidden rounded-[24px] sm:rounded-[28px] bg-gradient-to-br from-[#0b1329] via-[#172554] to-[#1e1b4b] p-5 sm:p-6 text-white shadow-xl border border-blue-800/40">
+        <div
+          className="absolute -top-20 -left-20 w-64 h-64 rounded-full bg-blue-500/15 blur-3xl pointer-events-none"
+          aria-hidden="true"
+        />
+        <div className="relative z-10 flex items-center justify-between gap-3 flex-wrap">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
+              <Users className="w-5 h-5 text-amber-300" />
+            </div>
+            <div>
+              <h1 className="text-lg sm:text-2xl font-extrabold">الطلاب والأكواد</h1>
+              <p className="text-xs sm:text-sm text-blue-100">
+                متابعة الطلاب المسجلين (للقراءة فقط) وإصدار أكواد الوصول لمقرراتك
+              </p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-lg sm:text-2xl font-extrabold">الطلاب والأكواد</h1>
-            <p className="text-xs sm:text-sm text-blue-100">
-              متابعة الطلاب المسجلين (للقراءة فقط) وإصدار أكواد الوصول لمقرراتك
-            </p>
-          </div>
-        </div>
 
-        <Link
-          href="/doctor"
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-xl bg-white text-slate-900 text-xs font-bold hover:bg-slate-50"
-        >
-          <ArrowRight className="w-4 h-4" />
-          <span>الرئيسية</span>
-        </Link>
+          <Link
+            href="/doctor"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-xl bg-white text-slate-900 text-xs font-bold hover:bg-slate-50 transition-colors shadow-xs"
+          >
+            <ArrowRight className="w-4 h-4" />
+            <span>الرئيسية</span>
+          </Link>
+        </div>
       </div>
 
       {/* Feedback Banner */}

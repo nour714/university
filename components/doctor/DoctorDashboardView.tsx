@@ -1,4 +1,8 @@
+'use client';
+
+import { useSyncExternalStore } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import {
   BookOpen,
   Users,
@@ -9,8 +13,12 @@ import {
   ArrowLeft,
   CheckCircle2,
   Clock,
+  Calendar,
+  TrendingUp,
 } from 'lucide-react';
 import { InstructorDashboardData, InstructorProfile } from '@/types/instructor';
+
+const emptySubscribe = () => () => {};
 
 interface DoctorDashboardViewProps {
   instructor: InstructorProfile;
@@ -18,6 +26,26 @@ interface DoctorDashboardViewProps {
 }
 
 export function DoctorDashboardView({ instructor, dashboard }: DoctorDashboardViewProps) {
+  const isClient = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+
+  let formattedDate = 'الفصل الدراسي الأول';
+  if (isClient) {
+    try {
+      formattedDate = new Intl.DateTimeFormat('ar-EG', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+      }).format(new Date());
+    } catch {
+      formattedDate = 'الفصل الدراسي الأول';
+    }
+  }
+
   const stats = [
     {
       id: 'courses',
@@ -28,6 +56,7 @@ export function DoctorDashboardView({ instructor, dashboard }: DoctorDashboardVi
       badgeColor: 'bg-blue-500/10 text-blue-800 border-blue-300/60',
       icon: BookOpen,
       iconColor: 'from-blue-600 to-indigo-700 text-white shadow-blue-500/30',
+      borderHover: 'hover:border-blue-400/80',
       note: 'مقررات مفعلة في الفصل الحالي',
     },
     {
@@ -39,6 +68,7 @@ export function DoctorDashboardView({ instructor, dashboard }: DoctorDashboardVi
       badgeColor: 'bg-emerald-500/10 text-emerald-800 border-emerald-300/60',
       icon: Users,
       iconColor: 'from-emerald-500 to-teal-700 text-white shadow-emerald-500/30',
+      borderHover: 'hover:border-emerald-400/80',
       note: 'طلاب لديهم وصول لمقرراتك',
     },
     {
@@ -50,6 +80,7 @@ export function DoctorDashboardView({ instructor, dashboard }: DoctorDashboardVi
       badgeColor: 'bg-amber-500/10 text-amber-800 border-amber-300/60',
       icon: ClipboardCheck,
       iconColor: 'from-amber-400 to-amber-600 text-white shadow-amber-500/30',
+      borderHover: 'hover:border-amber-400/80',
       note: 'اختبارات متاحة أو مجدولة',
     },
     {
@@ -61,6 +92,7 @@ export function DoctorDashboardView({ instructor, dashboard }: DoctorDashboardVi
       badgeColor: 'bg-purple-500/10 text-purple-800 border-purple-300/60',
       icon: FileCheck2,
       iconColor: 'from-purple-600 to-violet-700 text-white shadow-purple-500/30',
+      borderHover: 'hover:border-purple-400/80',
       note: 'مصححة آلياً في مقرراتك',
     },
   ];
@@ -81,9 +113,20 @@ export function DoctorDashboardView({ instructor, dashboard }: DoctorDashboardVi
           aria-hidden="true"
         />
 
+        {/* Decorative Official College Logo Watermark */}
+        <div className="absolute left-6 bottom-4 sm:bottom-6 w-36 h-36 sm:w-48 sm:h-48 opacity-20 pointer-events-none hidden md:block">
+          <Image
+            src="/logo.png"
+            alt="شعار كلية الذكاء الاصطناعي"
+            width={192}
+            height={192}
+            className="w-full h-full object-contain filter drop-shadow-[0_0_25px_rgba(59,130,246,0.5)]"
+          />
+        </div>
+
         <div className="relative z-10 space-y-3 sm:space-y-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-400/15 text-amber-300 border border-amber-400/30">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-400/15 text-amber-300 border border-amber-400/30 backdrop-blur-xs">
               <Sparkles className="w-3.5 h-3.5 text-amber-400" />
               بوابة أعضاء هيئة التدريس • 2026/2027
             </span>
@@ -100,7 +143,18 @@ export function DoctorDashboardView({ instructor, dashboard }: DoctorDashboardVi
             <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white tracking-tight leading-tight">
               {instructor.fullName}
             </h1>
-            <p className="text-xs sm:text-sm text-blue-200 mt-1">{instructor.title}</p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-y-2 gap-x-4 text-xs sm:text-sm text-blue-200/80 pt-1">
+            <span className="inline-flex items-center gap-1.5 font-medium">
+              <GraduationCap className="w-4 h-4 text-amber-400" />
+              {instructor.title}
+            </span>
+            <span className="hidden sm:inline text-blue-400/50">•</span>
+            <span className="inline-flex items-center gap-1.5">
+              <Calendar className="w-4 h-4 text-blue-300" />
+              {formattedDate}
+            </span>
           </div>
         </div>
       </section>
@@ -108,7 +162,8 @@ export function DoctorDashboardView({ instructor, dashboard }: DoctorDashboardVi
       {/* 4 KPI Cards */}
       <section aria-label="المؤشرات الأكاديمية للمقررات" className="space-y-3">
         <div className="flex items-center justify-between px-1">
-          <h2 className="text-base sm:text-lg font-extrabold text-[#172554]">
+          <h2 className="text-base sm:text-lg font-extrabold text-[#172554] flex items-center gap-2">
+            <TrendingUp className="w-5 h-5 text-blue-600" />
             ملخص الأداء والمقررات
           </h2>
           <span className="text-xs text-slate-700 font-medium">نطاق المقررات المملوكة فقط</span>
@@ -120,11 +175,11 @@ export function DoctorDashboardView({ instructor, dashboard }: DoctorDashboardVi
             return (
               <div
                 key={stat.id}
-                className="bg-white/95 rounded-[24px] p-5 sm:p-6 border border-slate-200/90 shadow-md shadow-slate-200/40"
+                className={`group relative bg-white/95 backdrop-blur-md rounded-[24px] p-5 sm:p-6 border border-slate-200/90 shadow-md shadow-slate-200/40 hover:shadow-xl transition-all duration-300 hover:-translate-y-1 ${stat.borderHover}`}
               >
                 <div className="flex items-center justify-between gap-2 mb-4">
                   <div
-                    className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${stat.iconColor} flex items-center justify-center shadow-lg`}
+                    className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${stat.iconColor} flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform`}
                   >
                     <Icon className="w-6 h-6 stroke-[2.2]" />
                   </div>

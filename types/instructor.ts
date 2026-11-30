@@ -187,5 +187,42 @@ export interface InstructorStudentAttemptDetail {
   questions: InstructorAttemptReviewQuestion[];
 }
 
+export interface InstructorEnrolledStudentRow {
+  enrollmentId: string;
+  studentCode: string;
+  fullName: string;
+  email: string;
+  department: string;
+  level: string;
+  courseId: string;
+  courseCode: string;
+  courseTitle: string;
+  activatedAt: string;
+  status: 'active' | 'expired';
+}
+
+export interface InstructorCourseCodeTrackingRow {
+  id: string;
+  courseId: string;
+  courseCode: string;
+  maskedCode: string;
+  receiptNumber: string;
+  semester: string;
+  isRedeemed: boolean;
+  redeemedByName: string | null;
+  redeemedByCode: string | null;
+  redeemedAt: string | null;
+  createdAt: string;
+}
+
+export interface GeneratedCourseCodeItem {
+  id: string;
+  code: string;
+  maskedCode: string;
+  receiptNumber: string;
+  courseCode: string;
+}
+
+
 
 

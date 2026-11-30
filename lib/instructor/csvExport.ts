@@ -1,4 +1,7 @@
-import { InstructorExamSubmissionRow } from '@/types/instructor';
+import {
+  InstructorCourseCodeTrackingRow,
+  InstructorExamSubmissionRow,
+} from '@/types/instructor';
 import { getGradeLabel } from '@/lib/exams/grade';
 
 const FORMULA_PREFIX_REGEX = /^[\s]*[=+\-@\t\r]/;
@@ -54,6 +57,40 @@ export function buildExamResultsCsv(rows: InstructorExamSubmissionRow[]): string
       submittedFormatted,
     ];
 
+    lines.push(cells.map((c) => sanitizeCsvCell(c)).join(','));
+  }
+
+  return `\uFEFF${lines.join('\r\n')}`;
+}
+
+/**
+ * Generates an Arabic-safe UTF-8 BOM CSV export for course access code tracking.
+ */
+export function buildCourseCodesCsv(rows: InstructorCourseCodeTrackingRow[]): string {
+  const headers = [
+    'المقرر',
+    'الكود المقنّع',
+    'رقم الإيصال',
+    'الفصل الدراسي',
+    'الحالة',
+    'الطالب المفعّل',
+    'الرقم الأكاديمي',
+    'تاريخ التفعيل',
+  ];
+
+  const lines: string[] = [headers.map((h) => sanitizeCsvCell(h)).join(',')];
+
+  for (const row of rows) {
+    const cells = [
+      row.courseCode,
+      row.maskedCode,
+      row.receiptNumber,
+      row.semester,
+      row.isRedeemed ? 'مُفعَّل' : 'متاح',
+      row.redeemedByName || '-',
+      row.redeemedByCode || '-',
+      row.redeemedAt ? new Date(row.redeemedAt).toISOString() : '-',
+    ];
     lines.push(cells.map((c) => sanitizeCsvCell(c)).join(','));
   }
 

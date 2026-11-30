@@ -13,7 +13,8 @@ export type RateLimitBucket =
   | 'ticket'
   | 'api'
   | 'password_change'
-  | 'download';
+  | 'download'
+  | 'announcement';
 
 /**
  * Obscure identifiers and IPs with an HMAC keyed by APP_SECRET.

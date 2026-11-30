@@ -16,6 +16,7 @@ import {
   Save,
   Send,
   X,
+  Sparkles,
 } from 'lucide-react';
 import {
   InstructorCourseSummary,
@@ -315,31 +316,41 @@ export function ExamBuilderForm({ courses, initialExam }: ExamBuilderFormProps) 
   return (
     <div className="space-y-6 animate-fadeIn pb-6">
       {/* Header */}
-      <div className="bg-gradient-to-l from-[#172554] to-blue-900 rounded-2xl p-5 sm:p-6 text-white shadow-lg flex items-center justify-between gap-3 flex-wrap">
-        <div>
-          <h1 className="text-lg sm:text-2xl font-extrabold">
-            {isEditing ? `تعديل الامتحان: ${initialExam?.title}` : 'إنشاء امتحان جديد'}
-          </h1>
-          <p className="text-xs sm:text-sm text-blue-100 mt-1">
-            {isEditing
-              ? `الحالة الحالية: ${
-                  initialExam?.status === 'draft'
-                    ? 'مسودة'
-                    : initialExam?.status === 'published'
-                    ? 'منشور'
-                    : 'ملغى'
-                } • مجموع الدرجات: ${totalPoints}`
-              : 'إعداد الأسئلة ومفاتيح الإجابة الآمنة (تُحفظ في المخطط الخاص)'}
-          </p>
-        </div>
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-l from-[#172554] via-blue-900 to-indigo-950 p-5 sm:p-6 text-white shadow-lg">
+        <div
+          className="absolute -left-10 -bottom-10 w-48 h-48 rounded-full bg-blue-500/10 blur-2xl pointer-events-none"
+          aria-hidden="true"
+        />
+        <div className="relative z-10 flex items-center justify-between gap-3 flex-wrap">
+          <div>
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-blue-500/20 border border-blue-400/25 px-3 py-1 text-xs font-bold text-blue-100 mb-2">
+              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+              <span>{isEditing ? 'محرر الامتحانات وبنك الأسئلة' : 'إنشاء وتجهيز امتحان جديد'}</span>
+            </div>
+            <h1 className="text-lg sm:text-2xl font-extrabold">
+              {isEditing ? `تعديل الامتحان: ${initialExam?.title}` : 'إنشاء امتحان جديد'}
+            </h1>
+            <p className="text-xs sm:text-sm text-blue-100/85 mt-1">
+              {isEditing
+                ? `الحالة الحالية: ${
+                    initialExam?.status === 'draft'
+                      ? 'مسودة'
+                      : initialExam?.status === 'published'
+                      ? 'منشور'
+                      : 'ملغى'
+                  } • مجموع الدرجات: ${totalPoints}`
+                : 'إعداد الأسئلة ومفاتيح الإجابة الآمنة (تُحفظ في المخطط الخاص)'}
+            </p>
+          </div>
 
-        <Link
-          href="/doctor/exams"
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-xl bg-white text-slate-900 text-xs font-bold hover:bg-slate-50"
-        >
-          <ArrowRight className="w-4 h-4" />
-          <span>قائمة الامتحانات</span>
-        </Link>
+          <Link
+            href="/doctor/exams"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-xl bg-white text-slate-900 text-xs font-bold hover:bg-slate-50 transition-colors shadow-xs"
+          >
+            <ArrowRight className="w-4 h-4" />
+            <span>قائمة الامتحانات</span>
+          </Link>
+        </div>
       </div>
 
       {/* Immutability Lock Notice */}
@@ -424,7 +435,7 @@ export function ExamBuilderForm({ courses, initialExam }: ExamBuilderFormProps) 
       )}
 
       {/* Exam Metadata Card */}
-      <section className="bg-white rounded-[24px] p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
+      <section className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/90 shadow-xs space-y-4">
         <h2 className="text-base font-extrabold text-[#172554]">البيانات الأساسية للامتحان</h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -605,7 +616,7 @@ export function ExamBuilderForm({ courses, initialExam }: ExamBuilderFormProps) 
           {questions.map((q, qIdx) => (
             <div
               key={qIdx}
-              className="bg-white rounded-[24px] p-5 border border-slate-200 shadow-xs space-y-4"
+              className="bg-white rounded-2xl p-5 border border-slate-200/90 shadow-xs space-y-4"
             >
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div className="flex items-center gap-2">

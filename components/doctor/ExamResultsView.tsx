@@ -18,6 +18,7 @@ import {
   XCircle,
   AlertCircle,
   Loader2,
+  Sparkles,
 } from 'lucide-react';
 import {
   InstructorExamResultsData,
@@ -142,35 +143,42 @@ export function ExamResultsView({ initialData }: ExamResultsViewProps) {
   return (
     <div className="space-y-6 animate-fadeIn pb-6">
       {/* Header Banner */}
-      <div className="bg-gradient-to-l from-[#172554] to-blue-900 rounded-2xl p-5 sm:p-6 text-white shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="px-2.5 py-0.5 rounded-lg bg-blue-500/25 border border-blue-400/30 text-blue-100 text-xs font-extrabold">
-              {exam.courseCode}
-            </span>
-            <span className="text-xs text-blue-200 font-semibold">{exam.courseTitle}</span>
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-l from-[#172554] via-blue-900 to-indigo-950 p-5 sm:p-6 text-white shadow-lg">
+        <div
+          className="absolute -left-10 -bottom-10 w-48 h-48 rounded-full bg-blue-500/10 blur-2xl pointer-events-none"
+          aria-hidden="true"
+        />
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1 min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-500/20 border border-blue-400/25 px-3 py-1 text-xs font-bold text-blue-100">
+                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                <span>{exam.courseCode}</span>
+              </span>
+              <span className="text-xs text-blue-100/85 font-semibold">{exam.courseTitle}</span>
+            </div>
+            <h1 className="text-lg sm:text-2xl font-extrabold truncate">
+              نتائج وتحليلات: {exam.title}
+            </h1>
           </div>
-          <h1 className="text-lg sm:text-2xl font-extrabold truncate">
-            نتائج وتحليلات: {exam.title}
-          </h1>
-        </div>
 
-        <div className="flex items-center gap-2 flex-wrap shrink-0">
-          <a
-            href={`/api/doctor/exams/${exam.id}/export`}
-            className="min-h-[44px] px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 shadow-md transition-colors"
-          >
-            <Download className="w-4 h-4" />
-            <span>تصدير CSV</span>
-          </a>
+          <div className="flex items-center gap-2 flex-wrap shrink-0">
+            <a
+              href={`/api/doctor/exams/${exam.id}/export`}
+              className="min-h-[44px] px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-1.5 shadow-sm shadow-blue-600/20 transition-colors"
+            >
+              <Download className="w-4 h-4" />
+              <span>تصدير CSV</span>
+            </a>
 
-          <Link
-            href="/doctor/exams"
-            className="min-h-[44px] px-3.5 rounded-xl bg-white text-slate-900 text-xs font-bold inline-flex items-center gap-1.5 hover:bg-slate-50"
-          >
-            <ArrowRight className="w-4 h-4" />
-            <span>الامتحانات</span>
-          </Link>
+            <Link
+              href="/doctor/exams"
+              className="min-h-[44px] px-3.5 rounded-xl bg-white text-slate-900 text-xs font-bold inline-flex items-center gap-1.5 hover:bg-slate-50 transition-colors shadow-xs"
+            >
+              <ArrowRight className="w-4 h-4" />
+              <span>الامتحانات</span>
+            </Link>
+          </div>
         </div>
       </div>
 
@@ -263,7 +271,7 @@ export function ExamResultsView({ initialData }: ExamResultsViewProps) {
       </section>
 
       {/* Search & Sort Controls */}
-      <section className="bg-white rounded-[24px] p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4">
+      <section className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           <div className="relative flex-1">
             <Search className="w-4 h-4 text-slate-500 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />

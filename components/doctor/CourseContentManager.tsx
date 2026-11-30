@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -22,6 +23,7 @@ import {
   AlertCircle,
   CheckCircle2,
   Loader2,
+  Sparkles,
 } from 'lucide-react';
 import { InstructorCourseContentItem, InstructorCourseDetail } from '@/types/instructor';
 import {
@@ -357,21 +359,26 @@ export function CourseContentManager({ course }: CourseContentManagerProps) {
   return (
     <div className="space-y-5 animate-fadeIn">
       {/* Header Banner */}
-      <div className="bg-gradient-to-l from-[#172554] to-blue-900 rounded-2xl p-5 sm:p-6 text-white shadow-lg">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-l from-[#172554] via-blue-900 to-indigo-950 p-5 sm:p-6 text-white shadow-lg">
+        <div
+          className="absolute -left-10 -bottom-10 w-48 h-48 rounded-full bg-blue-500/10 blur-2xl pointer-events-none"
+          aria-hidden="true"
+        />
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1.5 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <Link
                 href="/doctor/courses"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-xl bg-white text-slate-900 text-xs font-bold hover:bg-slate-50"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[44px] rounded-xl bg-white text-slate-900 text-xs font-bold hover:bg-slate-50 transition-colors"
               >
                 <ArrowRight className="w-4 h-4" />
                 <span>مقرراتي</span>
               </Link>
-              <span className="px-2.5 py-1 rounded-lg bg-blue-500/25 border border-blue-400/30 text-blue-100 text-xs font-extrabold">
-                {course.code}
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-500/20 border border-blue-400/25 px-3 py-1 text-xs font-bold text-blue-100">
+                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                <span>{course.code}</span>
               </span>
-              <span className="text-xs text-blue-200 font-semibold">
+              <span className="text-xs text-blue-100/85 font-semibold">
                 {course.enrolledCount} طالب مسجل
               </span>
             </div>
@@ -381,7 +388,7 @@ export function CourseContentManager({ course }: CourseContentManagerProps) {
           <button
             type="button"
             onClick={openAddModal}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-amber-400 hover:bg-amber-300 text-[#172554] text-xs sm:text-sm font-extrabold shadow-md cursor-pointer transition-colors shrink-0"
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-extrabold shadow-sm shadow-blue-600/20 cursor-pointer transition-colors shrink-0"
           >
             <Plus className="w-4 h-4 stroke-[2.5]" />
             <span>إضافة محتوى جديد</span>
@@ -419,33 +426,39 @@ export function CourseContentManager({ course }: CourseContentManagerProps) {
       )}
 
       {/* Filter Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
-        {[
-          { id: 'all', label: `الكل (${activeItems.length})` },
-          { id: 'file', label: 'ملفات PDF' },
-          { id: 'video', label: 'فيديوهات' },
-          { id: 'image', label: 'صور ومخططات' },
-          { id: 'link', label: 'روابط' },
-          { id: 'archived', label: `المؤرشفة (${archivedCount})` },
-        ].map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setActiveTab(tab.id as FilterTab)}
-            className={`px-3.5 py-2 min-h-[44px] rounded-xl text-xs font-bold whitespace-nowrap border transition-colors cursor-pointer ${
-              activeTab === tab.id
-                ? 'bg-[#172554] text-white border-[#172554]'
-                : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
+      <div className="relative overflow-hidden">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar pe-6">
+          {[
+            { id: 'all', label: `الكل (${activeItems.length})` },
+            { id: 'file', label: 'ملفات PDF' },
+            { id: 'video', label: 'فيديوهات' },
+            { id: 'image', label: 'صور ومخططات' },
+            { id: 'link', label: 'روابط' },
+            { id: 'archived', label: `المؤرشفة (${archivedCount})` },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id as FilterTab)}
+              className={`px-3.5 py-2 min-h-[44px] rounded-xl text-xs font-bold whitespace-nowrap border transition-colors cursor-pointer shrink-0 ${
+                activeTab === tab.id
+                  ? 'bg-blue-600 text-white border-blue-600 shadow-sm shadow-blue-600/20'
+                  : 'bg-white text-slate-700 border-slate-200/90 hover:bg-slate-50'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+        <div
+          className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-[#f8fafc] to-transparent"
+          aria-hidden="true"
+        />
       </div>
 
       {/* Materials List */}
       {filteredItems.length === 0 ? (
-        <div className="bg-white rounded-2xl p-8 border border-slate-200 text-center space-y-2">
+        <div className="bg-white rounded-2xl p-8 border border-slate-200/90 shadow-xs text-center space-y-2">
           <p className="text-sm font-bold text-slate-800">لا يوجد محتوى في هذا التصنيف حالياً</p>
           <p className="text-xs text-slate-600">
             يمكنك إضافة محاضرات PDF أو صور أو روابط فيديو وروابط مرجعية جديدة.
@@ -461,8 +474,8 @@ export function CourseContentManager({ course }: CourseContentManagerProps) {
             return (
               <div
                 key={item.id}
-                className={`bg-white rounded-2xl p-4 sm:p-5 border shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
-                  item.isArchived ? 'border-amber-200 bg-amber-50/30' : 'border-slate-200'
+                className={`bg-white rounded-2xl p-4 sm:p-5 border shadow-xs transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+                  item.isArchived ? 'border-amber-200 bg-amber-50/30' : 'border-slate-200/90 hover:border-blue-400'
                 }`}
               >
                 <div className="flex items-start gap-3 min-w-0">
@@ -576,14 +589,16 @@ export function CourseContentManager({ course }: CourseContentManagerProps) {
       )}
 
       {/* ADD MATERIAL MODAL */}
-      {isAddOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="addMaterialTitle"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
-        >
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto">
+      {isAddOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="addMaterialTitle"
+            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm"
+          >
+            <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl border border-slate-200/90">
             <div className="flex items-center justify-between gap-2 mb-4">
               <h2 id="addMaterialTitle" className="text-lg font-extrabold text-slate-900">
                 إضافة محتوى تعليمي جديد
@@ -729,18 +744,21 @@ export function CourseContentManager({ course }: CourseContentManagerProps) {
               </div>
             </form>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
 
       {/* EDIT MATERIAL MODAL */}
-      {editingItem && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="editMaterialTitle"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
-        >
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200">
+      {editingItem &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="editMaterialTitle"
+            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm"
+          >
+            <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl border border-slate-200/90">
             <div className="flex items-center justify-between gap-2 mb-4">
               <h2 id="editMaterialTitle" className="text-lg font-extrabold text-slate-900">
                 تعديل بيانات المحتوى
@@ -839,18 +857,21 @@ export function CourseContentManager({ course }: CourseContentManagerProps) {
               </div>
             </form>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
 
       {/* DELETE CONFIRMATION MODAL */}
-      {deletingItem && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="deleteMaterialTitle"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
-        >
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+      {deletingItem &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="deleteMaterialTitle"
+            className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm"
+          >
+            <div className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl border border-slate-200/90 space-y-4">
             <h2 id="deleteMaterialTitle" className="text-lg font-extrabold text-slate-900">
               تأكيد حذف المحتوى
             </h2>
@@ -875,8 +896,9 @@ export function CourseContentManager({ course }: CourseContentManagerProps) {
               </button>
             </div>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body
+        )}
     </div>
   );
 }

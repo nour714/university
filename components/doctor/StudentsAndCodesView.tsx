@@ -15,6 +15,7 @@ import {
   AlertCircle,
   Loader2,
   X,
+  Sparkles,
 } from 'lucide-react';
 import {
   GeneratedCourseCodeItem,
@@ -156,22 +157,24 @@ export function StudentsAndCodesView({
   return (
     <div className="space-y-6 animate-fadeIn pb-6">
       {/* Header */}
-      <div className="relative overflow-hidden rounded-[24px] sm:rounded-[28px] bg-gradient-to-br from-[#0b1329] via-[#172554] to-[#1e1b4b] p-5 sm:p-6 text-white shadow-xl border border-blue-800/40">
+      <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-l from-[#172554] via-blue-900 to-indigo-950 p-5 sm:p-6 text-white shadow-lg">
         <div
-          className="absolute -top-20 -left-20 w-64 h-64 rounded-full bg-blue-500/15 blur-3xl pointer-events-none"
+          className="absolute -left-10 -bottom-10 w-48 h-48 rounded-full bg-blue-500/10 blur-2xl pointer-events-none"
           aria-hidden="true"
         />
         <div className="relative z-10 flex items-center justify-between gap-3 flex-wrap">
-          <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
-              <Users className="w-5 h-5 text-amber-300" />
+          <div>
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-blue-500/20 border border-blue-400/25 px-3 py-1 text-xs font-bold text-blue-100 mb-2">
+              <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+              <span>إدارة التسجيل وأكواد الوصول</span>
             </div>
-            <div>
-              <h1 className="text-lg sm:text-2xl font-extrabold">الطلاب والأكواد</h1>
-              <p className="text-xs sm:text-sm text-blue-100">
-                متابعة الطلاب المسجلين (للقراءة فقط) وإصدار أكواد الوصول لمقرراتك
-              </p>
-            </div>
+            <h1 className="text-lg sm:text-2xl font-extrabold flex items-center gap-2">
+              <Users className="w-5 h-5 text-amber-300 shrink-0" />
+              <span>الطلاب والأكواد</span>
+            </h1>
+            <p className="text-xs sm:text-sm text-blue-100/85 mt-0.5">
+              متابعة الطلاب المسجلين (للقراءة فقط) وإصدار أكواد الوصول لمقرراتك
+            </p>
           </div>
 
           <Link
@@ -214,7 +217,7 @@ export function StudentsAndCodesView({
       )}
 
       {/* Course Filter & Tab Switch */}
-      <div className="bg-white rounded-[24px] p-4 sm:p-5 border border-slate-200 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+      <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-end justify-between gap-3">
         <div className="flex-1">
           <label htmlFor="courseFilterSelect" className="block text-xs font-bold text-slate-700 mb-1">
             تصفية حسب المقرر
@@ -234,32 +237,38 @@ export function StudentsAndCodesView({
           </select>
         </div>
 
-        <div className="flex items-center gap-2 pt-2 sm:pt-5">
-          <button
-            type="button"
-            onClick={() => setActiveTab('codes')}
-            className={`min-h-[44px] px-4 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 border cursor-pointer ${
-              activeTab === 'codes'
-                ? 'bg-[#172554] text-white border-[#172554]'
-                : 'bg-slate-50 text-slate-700 border-slate-200'
-            }`}
-          >
-            <KeyRound className="w-4 h-4" />
-            <span>أكواد المقررات ({filteredCodes.length})</span>
-          </button>
+        <div className="relative overflow-hidden">
+          <div className="flex items-center gap-1 bg-slate-100/80 p-1 rounded-xl overflow-x-auto no-scrollbar pe-6">
+            <button
+              type="button"
+              onClick={() => setActiveTab('codes')}
+              className={`min-h-[44px] px-4 rounded-lg text-xs font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer shrink-0 ${
+                activeTab === 'codes'
+                  ? 'bg-white text-blue-700 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <KeyRound className="w-4 h-4" />
+              <span>أكواد المقررات ({filteredCodes.length})</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setActiveTab('students')}
-            className={`min-h-[44px] px-4 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 border cursor-pointer ${
-              activeTab === 'students'
-                ? 'bg-[#172554] text-white border-[#172554]'
-                : 'bg-slate-50 text-slate-700 border-slate-200'
-            }`}
-          >
-            <Users className="w-4 h-4" />
-            <span>كشف الطلاب ({filteredStudents.length})</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('students')}
+              className={`min-h-[44px] px-4 rounded-lg text-xs font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap transition-all cursor-pointer shrink-0 ${
+                activeTab === 'students'
+                  ? 'bg-white text-blue-700 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Users className="w-4 h-4" />
+              <span>كشف الطلاب ({filteredStudents.length})</span>
+            </button>
+          </div>
+          <div
+            className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-white to-transparent sm:hidden"
+            aria-hidden="true"
+          />
         </div>
       </div>
 
@@ -269,7 +278,7 @@ export function StudentsAndCodesView({
           {/* Batch Code Generator Card */}
           <form
             onSubmit={handleGenerateBatch}
-            className="bg-white rounded-[24px] p-5 sm:p-6 border border-slate-200 shadow-xs space-y-4"
+            className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/90 shadow-xs space-y-4"
           >
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <div>
@@ -337,7 +346,7 @@ export function StudentsAndCodesView({
 
           {/* One-Time Plaintext Display */}
           {generatedBatch && generatedBatch.length > 0 && (
-            <div className="bg-amber-50 rounded-[24px] p-5 border border-amber-300 space-y-3">
+            <div className="bg-amber-50 rounded-2xl p-5 border border-amber-300 space-y-3">
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div>
                   <h3 className="text-sm font-extrabold text-amber-950">
@@ -375,7 +384,7 @@ export function StudentsAndCodesView({
           )}
 
           {/* Live Tracking Table */}
-          <div className="bg-white rounded-[24px] p-4 sm:p-5 border border-slate-200 shadow-xs">
+          <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-xs">
             <h3 className="text-sm sm:text-base font-extrabold text-[#172554] mb-3">
               سجل تتبع الأكواد
             </h3>
@@ -454,7 +463,7 @@ export function StudentsAndCodesView({
 
       {/* STUDENTS ROSTER TAB (READ-ONLY) */}
       {activeTab === 'students' && (
-        <div className="bg-white rounded-[24px] p-4 sm:p-5 border border-slate-200 shadow-xs space-y-4">
+        <div className="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/90 shadow-xs space-y-4">
           <div className="relative">
             <Search className="w-4 h-4 text-slate-500 absolute start-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input

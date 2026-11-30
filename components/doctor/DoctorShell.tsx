@@ -267,11 +267,11 @@ export function DoctorShell({ instructor, children }: DoctorShellProps) {
 
               <div className="flex flex-col min-w-0">
                 <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#172554] text-amber-300 text-[11px] font-extrabold border border-blue-900 shadow-2xs">
-                    <GraduationCap className="w-3 h-3 text-amber-300 shrink-0" />
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[11px] font-extrabold border border-blue-200/80 shadow-2xs">
+                    <GraduationCap className="w-3 h-3 text-blue-600 shrink-0" />
                     <span>بوابة أعضاء هيئة التدريس</span>
                   </span>
-                  <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[10px] font-bold border border-blue-200/60">
+                  <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold border border-slate-200/80">
                     <Sparkles className="w-2.5 h-2.5 text-blue-600" />
                     <span>جامعة كفر الشيخ</span>
                   </span>
@@ -335,9 +335,9 @@ export function DoctorShell({ instructor, children }: DoctorShellProps) {
         {/* Mobile Floating Bottom Navigation (5 sections, >=44x44px touch targets, 0 overflow on 360px) */}
         <nav
           aria-label="شريط التنقل السفلي لأعضاء هيئة التدريس"
-          className="fixed bottom-3.5 inset-x-2.5 max-w-md mx-auto z-40 lg:hidden transform-gpu"
+          className="fixed bottom-3.5 inset-x-3 max-w-md mx-auto z-40 lg:hidden transform-gpu"
         >
-          <div className="bg-[#172554]/95 backdrop-blur-md border border-blue-900/80 rounded-full px-1.5 py-1.5 shadow-2xl shadow-blue-950/70 grid grid-cols-5 items-center">
+          <div className="bg-[#172554]/95 backdrop-blur-md border border-blue-900/80 rounded-full px-2 py-1.5 shadow-2xl shadow-blue-950/70 grid grid-cols-5 items-center">
             {[navItems[1], navItems[2], navItems[0], navItems[3], navItems[4]].map((item, idx) => {
               const Icon = item.icon;
               const isCenterHome = idx === 2;

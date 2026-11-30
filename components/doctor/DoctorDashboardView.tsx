@@ -20,6 +20,13 @@ import { InstructorDashboardData, InstructorProfile } from '@/types/instructor';
 
 const emptySubscribe = () => () => {};
 
+function formatArabicUnit(count: number, singular: string, dual: string, plural: string): string {
+  if (count === 1) return singular;
+  if (count === 2) return dual;
+  if (count >= 3 && count <= 10) return plural;
+  return singular;
+}
+
 interface DoctorDashboardViewProps {
   instructor: InstructorProfile;
   dashboard: InstructorDashboardData;
@@ -51,7 +58,7 @@ export function DoctorDashboardView({ instructor, dashboard }: DoctorDashboardVi
       id: 'courses',
       title: 'المقررات المسندة',
       value: dashboard.assignedCoursesCount,
-      unit: 'مقررات دراسية',
+      unit: formatArabicUnit(dashboard.assignedCoursesCount, 'مقرر دراسي', 'مقرران دراسيان', 'مقررات دراسية'),
       badge: 'نطاق الإشراف',
       badgeColor: 'bg-blue-500/10 text-blue-800 border-blue-300/60',
       icon: BookOpen,
@@ -63,7 +70,7 @@ export function DoctorDashboardView({ instructor, dashboard }: DoctorDashboardVi
       id: 'students',
       title: 'إجمالي الطلاب المسجلين',
       value: dashboard.totalEnrolledStudents,
-      unit: 'طالب نشط',
+      unit: formatArabicUnit(dashboard.totalEnrolledStudents, 'طالب نشط', 'طالبان نشطان', 'طلاب نشطين'),
       badge: 'أكواد مفعّلة',
       badgeColor: 'bg-emerald-500/10 text-emerald-800 border-emerald-300/60',
       icon: Users,
@@ -75,7 +82,7 @@ export function DoctorDashboardView({ instructor, dashboard }: DoctorDashboardVi
       id: 'exams',
       title: 'الامتحانات النشطة والقادمة',
       value: dashboard.activeOrUpcomingExamsCount,
-      unit: 'اختبار منشور',
+      unit: formatArabicUnit(dashboard.activeOrUpcomingExamsCount, 'اختبار منشور', 'اختباران منشوران', 'اختبارات منشورة'),
       badge: 'تقييمات جارية',
       badgeColor: 'bg-amber-500/10 text-amber-800 border-amber-300/60',
       icon: ClipboardCheck,
@@ -87,7 +94,7 @@ export function DoctorDashboardView({ instructor, dashboard }: DoctorDashboardVi
       id: 'submissions',
       title: 'إجمالي تسليمات الطلاب',
       value: dashboard.totalSubmissionsCount,
-      unit: 'تسليم مرصود',
+      unit: formatArabicUnit(dashboard.totalSubmissionsCount, 'تسليم مرصود', 'تسليمان مرصودان', 'تسليمات مرصودة'),
       badge: 'نتائج معتمدة',
       badgeColor: 'bg-purple-500/10 text-purple-800 border-purple-300/60',
       icon: FileCheck2,

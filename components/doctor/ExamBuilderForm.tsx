@@ -32,6 +32,7 @@ import {
   deleteExamAction,
 } from '@/app/doctor/exams/actions';
 import { CustomSelect } from '@/components/ui/CustomSelect';
+import { CustomDateTimePicker } from '@/components/ui/CustomDateTimePicker';
 
 interface ExamBuilderFormProps {
   courses: InstructorCourseSummary[];
@@ -383,12 +384,11 @@ export function ExamBuilderForm({ courses, initialExam }: ExamBuilderFormProps) 
                 >
                   تمديد موعد الإغلاق إلى
                 </label>
-                <input
+                <CustomDateTimePicker
                   id="extendEndDateInput"
-                  type="datetime-local"
                   value={extendEndInput}
-                  onChange={(e) => setExtendEndInput(e.target.value)}
-                  className="w-full h-11 px-3 rounded-xl bg-white border border-amber-300 text-base sm:text-sm text-slate-900"
+                  onChange={setExtendEndInput}
+                  triggerClassName="w-full h-11 px-3.5 rounded-xl bg-white border border-amber-300 hover:border-amber-400 text-right flex items-center justify-between gap-2 transition-all outline-hidden cursor-pointer"
                 />
               </div>
 
@@ -509,13 +509,11 @@ export function ExamBuilderForm({ courses, initialExam }: ExamBuilderFormProps) 
             <label htmlFor="examStart" className="block text-xs font-bold text-slate-700 mb-1.5">
               موعد الفتح <span className="text-rose-500">*</span>
             </label>
-            <input
+            <CustomDateTimePicker
               id="examStart"
-              type="datetime-local"
               disabled={isLocked}
               value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              className="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm text-slate-900 disabled:opacity-60"
+              onChange={setStartDate}
             />
           </div>
 
@@ -523,13 +521,11 @@ export function ExamBuilderForm({ courses, initialExam }: ExamBuilderFormProps) 
             <label htmlFor="examEnd" className="block text-xs font-bold text-slate-700 mb-1.5">
               موعد الإغلاق <span className="text-rose-500">*</span>
             </label>
-            <input
+            <CustomDateTimePicker
               id="examEnd"
-              type="datetime-local"
               disabled={isLocked}
               value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-              className="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm text-slate-900 disabled:opacity-60"
+              onChange={setEndDate}
             />
           </div>
 

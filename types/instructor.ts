@@ -108,4 +108,84 @@ export interface InstructorExamDetail extends InstructorExamSummary {
   questions: InstructorExamQuestionDraft[];
 }
 
+export interface HardestQuestionStat {
+  questionId: string;
+  number: number;
+  questionText: string;
+  wrongCount: number;
+  totalAttempts: number;
+  errorRate: number;
+}
+
+export interface InstructorExamAnalytics {
+  totalEnrolled: number;
+  submittedCount: number;
+  averageScore: number;
+  averagePercentage: number;
+  highestScore: number;
+  lowestScore: number;
+  passRate: number;
+  hardestQuestion: HardestQuestionStat | null;
+}
+
+export interface InstructorExamSubmissionRow {
+  submissionId: string;
+  studentId: string;
+  studentName: string;
+  studentCode: string;
+  score: number;
+  totalMarks: number;
+  percentage: number;
+  passed: boolean;
+  autoSubmitted: boolean;
+  submittedAt: string;
+}
+
+export interface InstructorExamResultsData {
+  exam: {
+    id: string;
+    courseId: string;
+    courseCode: string;
+    courseTitle: string;
+    title: string;
+    totalMarks: number;
+    passingMarks: number;
+    status: InstructorExamLifecycleStatus;
+  };
+  analytics: InstructorExamAnalytics;
+  submissions: InstructorExamSubmissionRow[];
+}
+
+export interface InstructorAttemptReviewQuestion {
+  id: string;
+  number: number;
+  questionText: string;
+  codeSnippet?: string;
+  options: { id: string; text: string }[];
+  points: number;
+  selectedOptionId: string | null;
+  correctOptionId: string;
+  isCorrect: boolean;
+  earnedPoints: number;
+  explanation?: string;
+}
+
+export interface InstructorStudentAttemptDetail {
+  submissionId: string;
+  examId: string;
+  examTitle: string;
+  courseCode: string;
+  studentId: string;
+  studentName: string;
+  studentCode: string;
+  score: number;
+  totalMarks: number;
+  percentage: number;
+  passed: boolean;
+  autoSubmitted: boolean;
+  submittedAt: string;
+  questions: InstructorAttemptReviewQuestion[];
+}
+
+
 

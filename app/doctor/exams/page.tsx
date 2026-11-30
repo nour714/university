@@ -111,7 +111,15 @@ export default async function DoctorExamsPage() {
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                  <Link
+                    href={`/doctor/exams/${exam.id}/results`}
+                    className="min-h-[44px] px-4 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors"
+                  >
+                    <Users className="w-4 h-4" />
+                    <span>النتائج والتحليلات</span>
+                  </Link>
+
                   <Link
                     href={`/doctor/exams/${exam.id}/edit`}
                     className="min-h-[44px] px-4 rounded-xl bg-slate-900 hover:bg-blue-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors"

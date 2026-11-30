@@ -70,3 +70,42 @@ export interface InstructorCourseDetail extends InstructorCourseSummary {
   contents: InstructorCourseContentItem[];
 }
 
+export type InstructorExamLifecycleStatus = 'draft' | 'published' | 'cancelled';
+
+export interface InstructorExamSummary {
+  id: string;
+  courseId: string;
+  courseCode: string;
+  courseTitle: string;
+  title: string;
+  description: string;
+  type: 'midterm' | 'quiz' | 'final' | 'practical';
+  status: InstructorExamLifecycleStatus;
+  durationMinutes: number;
+  totalMarks: number;
+  passingMarks: number;
+  startDate: string;
+  endDate: string;
+  questionsCount: number;
+  attemptsCount: number;
+  submissionsCount: number;
+  isLocked: boolean;
+}
+
+export interface InstructorExamQuestionDraft {
+  id?: string;
+  questionType: 'mcq' | 'true_false';
+  questionText: string;
+  codeSnippet?: string;
+  options: { id: string; text: string }[];
+  correctOptionId: string;
+  points: number;
+  explanation?: string;
+}
+
+export interface InstructorExamDetail extends InstructorExamSummary {
+  instructions: string[];
+  questions: InstructorExamQuestionDraft[];
+}
+
+

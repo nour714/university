@@ -1,0 +1,937 @@
+'use client';
+
+import { useState, useMemo } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import {
+  ArrowRight,
+  Plus,
+  Trash2,
+  Upload,
+  CheckCircle2,
+  AlertCircle,
+  Lock,
+  Clock,
+  Ban,
+  Save,
+  Send,
+  X,
+} from 'lucide-react';
+import {
+  InstructorCourseSummary,
+  InstructorExamDetail,
+  InstructorExamQuestionDraft,
+} from '@/types/instructor';
+import { parseExamQuestionsImport } from '@/lib/instructor/examImport';
+import {
+  createExamAction,
+  updateExamAction,
+  extendExamEndDateAction,
+  cancelExamAction,
+  deleteExamAction,
+} from '@/app/doctor/exams/actions';
+
+interface ExamBuilderFormProps {
+  courses: InstructorCourseSummary[];
+  initialExam?: InstructorExamDetail;
+}
+
+const OPTION_IDS = ['opt_a', 'opt_b', 'opt_c', 'opt_d', 'opt_e', 'opt_f'] as const;
+const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
+
+function toLocalDateTimeInput(iso?: string): string {
+  const d = iso ? new Date(iso) : new Date(Date.now() + 24 * 60 * 60 * 1000);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function defaultEndDateInput(): string {
+  return toLocalDateTimeInput(new Date(Date.now() + 26 * 60 * 60 * 1000).toISOString());
+}
+
+function makeEmptyMcqQuestion(): InstructorExamQuestionDraft {
+  return {
+    questionType: 'mcq',
+    questionText: '',
+    codeSnippet: '',
+    options: [
+      { id: 'opt_a', text: '' },
+      { id: 'opt_b', text: '' },
+      { id: 'opt_c', text: '' },
+      { id: 'opt_d', text: '' },
+    ],
+    correctOptionId: 'opt_a',
+    points: 2,
+    explanation: '',
+  };
+}
+
+function makeEmptyTfQuestion(): InstructorExamQuestionDraft {
+  return {
+    questionType: 'true_false',
+    questionText: '',
+    codeSnippet: '',
+    options: [
+      { id: 'opt_a', text: 'صح' },
+      { id: 'opt_b', text: 'خطأ' },
+    ],
+    correctOptionId: 'opt_a',
+    points: 1,
+    explanation: '',
+  };
+}
+
+export function ExamBuilderForm({ courses, initialExam }: ExamBuilderFormProps) {
+  const router = useRouter();
+  const isEditing = Boolean(initialExam);
+  const isLocked = Boolean(initialExam?.isLocked);
+  const isCancelled = initialExam?.status === 'cancelled';
+
+  const [courseId, setCourseId] = useState(initialExam?.courseId || courses[0]?.id || '');
+  const [title, setTitle] = useState(initialExam?.title || '');
+  const [description, setDescription] = useState(initialExam?.description || '');
+  const [type, setType] = useState<'quiz' | 'midterm' | 'practical' | 'final'>(
+    initialExam?.type || 'quiz'
+  );
+  const [durationMinutes, setDurationMinutes] = useState(
+    String(initialExam?.durationMinutes || 30)
+  );
+  const [startDate, setStartDate] = useState(
+    toLocalDateTimeInput(initialExam?.startDate)
+  );
+  const [endDate, setEndDate] = useState(
+    initialExam ? toLocalDateTimeInput(initialExam.endDate) : defaultEndDateInput()
+  );
+  const [passingMarks, setPassingMarks] = useState(
+    initialExam ? String(initialExam.passingMarks) : ''
+  );
+  const [questions, setQuestions] = useState<InstructorExamQuestionDraft[]>(
+    initialExam?.questions && initialExam.questions.length > 0
+      ? initialExam.questions
+      : [makeEmptyMcqQuestion()]
+  );
+
+  // Bulk import state
+  const [isImportOpen, setIsImportOpen] = useState(false);
+  const [importFormat, setImportFormat] = useState<'json' | 'csv'>('json');
+  const [importText, setImportText] = useState('');
+  const [importPreview, setImportPreview] = useState<InstructorExamQuestionDraft[] | null>(null);
+  const [importError, setImportError] = useState('');
+
+  // Extend deadline & cancel state (for locked exams)
+  const [extendEndInput, setExtendEndInput] = useState(
+    initialExam ? toLocalDateTimeInput(initialExam.endDate) : ''
+  );
+
+  const [submitting, setSubmitting] = useState(false);
+  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(
+    null
+  );
+
+  const totalPoints = useMemo(
+    () => questions.reduce((sum, q) => sum + (Number(q.points) || 0), 0),
+    [questions]
+  );
+
+  const updateQuestion = (index: number, patch: Partial<InstructorExamQuestionDraft>) => {
+    setQuestions((prev) => prev.map((q, i) => (i === index ? { ...q, ...patch } : q)));
+  };
+
+  const updateOptionText = (qIdx: number, optIdx: number, text: string) => {
+    setQuestions((prev) =>
+      prev.map((q, i) => {
+        if (i !== qIdx) return q;
+        const nextOpts = q.options.map((o, oi) => (oi === optIdx ? { ...o, text } : o));
+        return { ...q, options: nextOpts };
+      })
+    );
+  };
+
+  const addOptionToQuestion = (qIdx: number) => {
+    setQuestions((prev) =>
+      prev.map((q, i) => {
+        if (i !== qIdx || q.options.length >= 6) return q;
+        const nextId = OPTION_IDS[q.options.length];
+        return { ...q, options: [...q.options, { id: nextId, text: '' }] };
+      })
+    );
+  };
+
+  const removeOptionFromQuestion = (qIdx: number, optIdx: number) => {
+    setQuestions((prev) =>
+      prev.map((q, i) => {
+        if (i !== qIdx || q.options.length <= 2) return q;
+        const filtered = q.options
+          .filter((_, oi) => oi !== optIdx)
+          .map((o, idx) => ({ id: OPTION_IDS[idx], text: o.text }));
+        const hasCorrect = filtered.some((o) => o.id === q.correctOptionId);
+        return {
+          ...q,
+          options: filtered,
+          correctOptionId: hasCorrect ? q.correctOptionId : filtered[0].id,
+        };
+      })
+    );
+  };
+
+  const handleSave = async (targetStatus: 'draft' | 'published') => {
+    setFeedback(null);
+    setSubmitting(true);
+    try {
+      const payload = {
+        courseId,
+        title: title.trim(),
+        description: description.trim(),
+        type,
+        durationMinutes: Number(durationMinutes),
+        passingMarks: passingMarks.trim() ? Number(passingMarks) : undefined,
+        startDate: new Date(startDate).toISOString(),
+        endDate: new Date(endDate).toISOString(),
+        status: targetStatus,
+        questions: questions.map((q) => ({
+          questionType: q.questionType,
+          questionText: q.questionText.trim(),
+          codeSnippet: q.codeSnippet?.trim() || '',
+          options: q.options.map((o) => ({ id: o.id, text: o.text.trim() })),
+          correctOptionId: q.correctOptionId,
+          points: Number(q.points) || 1,
+          explanation: q.explanation?.trim() || '',
+        })),
+      };
+
+      if (isEditing && initialExam) {
+        const res = await updateExamAction(initialExam.id, payload);
+        if (!res.success) {
+          setFeedback({ type: 'error', text: res.error || 'تعذر تحديث الامتحان.' });
+          return;
+        }
+        setFeedback({
+          type: 'success',
+          text:
+            targetStatus === 'published'
+              ? `تم حفظ ونشر الامتحان بنجاح${res.notifiedStudentsCount ? ` (تم إشعار ${res.notifiedStudentsCount} طالب)` : ''}.`
+              : 'تم حفظ المسودة بنجاح.',
+        });
+        router.refresh();
+      } else {
+        const res = await createExamAction(payload);
+        if (!res.success || !res.examId) {
+          setFeedback({ type: 'error', text: res.error || 'تعذر إنشاء الامتحان.' });
+          return;
+        }
+        router.push('/doctor/exams');
+        router.refresh();
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleExtendEndDate = async () => {
+    if (!initialExam) return;
+    setFeedback(null);
+    setSubmitting(true);
+    try {
+      const res = await extendExamEndDateAction(
+        initialExam.id,
+        new Date(extendEndInput).toISOString()
+      );
+      if (!res.success) {
+        setFeedback({ type: 'error', text: res.error || 'تعذر تمديد موعد الإغلاق.' });
+        return;
+      }
+      setFeedback({ type: 'success', text: 'تم تمديد موعد إغلاق الامتحان بنجاح.' });
+      router.refresh();
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleCancelExam = async () => {
+    if (!initialExam) return;
+    setFeedback(null);
+    setSubmitting(true);
+    try {
+      const res = await cancelExamAction(initialExam.id);
+      if (!res.success) {
+        setFeedback({ type: 'error', text: res.error || 'تعذر إلغاء الامتحان.' });
+        return;
+      }
+      setFeedback({ type: 'success', text: 'تم إلغاء الامتحان بنجاح.' });
+      router.refresh();
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDeleteExam = async () => {
+    if (!initialExam) return;
+    setFeedback(null);
+    setSubmitting(true);
+    try {
+      const res = await deleteExamAction(initialExam.id);
+      if (!res.success) {
+        setFeedback({ type: 'error', text: res.error || 'تعذر حذف الامتحان.' });
+        return;
+      }
+      router.push('/doctor/exams');
+      router.refresh();
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handlePreviewImport = () => {
+    setImportError('');
+    const result = parseExamQuestionsImport(importFormat, importText);
+    if (!result.success) {
+      setImportPreview(null);
+      setImportError(result.error);
+      return;
+    }
+    setImportPreview(result.questions);
+  };
+
+  const handleApplyImport = (mode: 'append' | 'replace') => {
+    if (!importPreview || importPreview.length === 0) return;
+    if (mode === 'replace') {
+      setQuestions(importPreview);
+    } else {
+      setQuestions((prev) => [
+        ...prev.filter((q) => q.questionText.trim().length > 0),
+        ...importPreview,
+      ]);
+    }
+    setIsImportOpen(false);
+    setImportPreview(null);
+    setImportText('');
+    setFeedback({
+      type: 'success',
+      text: `تم استيراد ${importPreview.length} سؤال إلى منشئ الامتحان.`,
+    });
+  };
+
+  return (
+    <div className="space-y-6 animate-fadeIn pb-6">
+      {/* Header */}
+      <div className="bg-gradient-to-l from-[#172554] to-blue-900 rounded-2xl p-5 sm:p-6 text-white shadow-lg flex items-center justify-between gap-3 flex-wrap">
+        <div>
+          <h1 className="text-lg sm:text-2xl font-extrabold">
+            {isEditing ? `تعديل الامتحان: ${initialExam?.title}` : 'إنشاء امتحان جديد'}
+          </h1>
+          <p className="text-xs sm:text-sm text-blue-100 mt-1">
+            {isEditing
+              ? `الحالة الحالية: ${
+                  initialExam?.status === 'draft'
+                    ? 'مسودة'
+                    : initialExam?.status === 'published'
+                    ? 'منشور'
+                    : 'ملغى'
+                } • مجموع الدرجات: ${totalPoints}`
+              : 'إعداد الأسئلة ومفاتيح الإجابة الآمنة (تُحفظ في المخطط الخاص)'}
+          </p>
+        </div>
+
+        <Link
+          href="/doctor/exams"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-xl bg-white text-slate-900 text-xs font-bold hover:bg-slate-50"
+        >
+          <ArrowRight className="w-4 h-4" />
+          <span>قائمة الامتحانات</span>
+        </Link>
+      </div>
+
+      {/* Immutability Lock Notice */}
+      {isLocked && (
+        <div
+          role="status"
+          className="p-4 sm:p-5 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 space-y-4"
+        >
+          <div className="flex items-start gap-3">
+            <Lock className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+            <div>
+              <h2 className="text-sm font-extrabold">
+                الامتحان مقفل لضمان نزاهة التقييم
+              </h2>
+              <p className="text-xs text-amber-900 mt-0.5 leading-relaxed">
+                {isCancelled
+                  ? 'تم إلغاء هذا الامتحان ولا يمكن تعديله.'
+                  : `بدأ الطلاب بالفعل في المحاولة أو انطلقت نافذة الامتحان (${initialExam?.attemptsCount} محاولة). يُمنع تعديل الأسئلة أو الإجابات أو حذفه، ويُسمح فقط بتمديد موعد الإغلاق أو إلغاء الامتحان.`}
+              </p>
+            </div>
+          </div>
+
+          {!isCancelled && (
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-3 pt-2 border-t border-amber-200">
+              <div className="flex-1">
+                <label
+                  htmlFor="extendEndDateInput"
+                  className="block text-xs font-bold text-amber-950 mb-1"
+                >
+                  تمديد موعد الإغلاق إلى
+                </label>
+                <input
+                  id="extendEndDateInput"
+                  type="datetime-local"
+                  value={extendEndInput}
+                  onChange={(e) => setExtendEndInput(e.target.value)}
+                  className="w-full h-11 px-3 rounded-xl bg-white border border-amber-300 text-base sm:text-sm text-slate-900"
+                />
+              </div>
+
+              <button
+                type="button"
+                onClick={handleExtendEndDate}
+                disabled={submitting}
+                className="min-h-[44px] px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+              >
+                <Clock className="w-4 h-4" />
+                <span>تمديد الموعد</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleCancelExam}
+                disabled={submitting}
+                className="min-h-[44px] px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+              >
+                <Ban className="w-4 h-4" />
+                <span>إلغاء الامتحان</span>
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Feedback */}
+      {feedback && (
+        <div
+          role={feedback.type === 'error' ? 'alert' : 'status'}
+          className={`p-3.5 rounded-2xl border text-xs sm:text-sm font-bold flex items-center gap-2 ${
+            feedback.type === 'success'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+              : 'bg-rose-50 border-rose-200 text-rose-900'
+          }`}
+        >
+          {feedback.type === 'success' ? (
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          ) : (
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+          )}
+          <span>{feedback.text}</span>
+        </div>
+      )}
+
+      {/* Exam Metadata Card */}
+      <section className="bg-white rounded-[24px] p-5 sm:p-6 border border-slate-200 shadow-sm space-y-4">
+        <h2 className="text-base font-extrabold text-[#172554]">البيانات الأساسية للامتحان</h2>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label htmlFor="examCourse" className="block text-xs font-bold text-slate-700 mb-1.5">
+              المقرر الدراسي <span className="text-rose-500">*</span>
+            </label>
+            <select
+              id="examCourse"
+              disabled={isLocked}
+              value={courseId}
+              onChange={(e) => setCourseId(e.target.value)}
+              className="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm text-slate-900 font-medium disabled:opacity-60"
+            >
+              {courses.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.code} — {c.title}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="examType" className="block text-xs font-bold text-slate-700 mb-1.5">
+              نوع التقييم
+            </label>
+            <select
+              id="examType"
+              disabled={isLocked}
+              value={type}
+              onChange={(e) => setType(e.target.value as typeof type)}
+              className="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm text-slate-900 font-medium disabled:opacity-60"
+            >
+              <option value="quiz">كويز دوري</option>
+              <option value="midterm">ميدتيرم فصلي</option>
+              <option value="practical">اختبار عملي</option>
+              <option value="final">امتحان نهائي</option>
+            </select>
+          </div>
+
+          <div className="sm:col-span-2">
+            <label htmlFor="examTitle" className="block text-xs font-bold text-slate-700 mb-1.5">
+              عنوان الامتحان <span className="text-rose-500">*</span>
+            </label>
+            <input
+              id="examTitle"
+              type="text"
+              disabled={isLocked}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="مثال: كويز 1 — الشبكات العصبية"
+              className="w-full h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm text-slate-900 font-medium disabled:opacity-60"
+            />
+          </div>
+
+          <div className="sm:col-span-2">
+            <label htmlFor="examDesc" className="block text-xs font-bold text-slate-700 mb-1.5">
+              وصف وتعليمات الامتحان
+            </label>
+            <textarea
+              id="examDesc"
+              rows={2}
+              disabled={isLocked}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="تعليمات مختصرة للطلاب..."
+              className="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm text-slate-900 font-medium disabled:opacity-60"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="examStart" className="block text-xs font-bold text-slate-700 mb-1.5">
+              موعد الفتح <span className="text-rose-500">*</span>
+            </label>
+            <input
+              id="examStart"
+              type="datetime-local"
+              disabled={isLocked}
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              className="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm text-slate-900 disabled:opacity-60"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="examEnd" className="block text-xs font-bold text-slate-700 mb-1.5">
+              موعد الإغلاق <span className="text-rose-500">*</span>
+            </label>
+            <input
+              id="examEnd"
+              type="datetime-local"
+              disabled={isLocked}
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+              className="w-full h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm text-slate-900 disabled:opacity-60"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="examDuration" className="block text-xs font-bold text-slate-700 mb-1.5">
+              المدة (بالدقائق)
+            </label>
+            <input
+              id="examDuration"
+              type="number"
+              min={5}
+              max={300}
+              disabled={isLocked}
+              value={durationMinutes}
+              onChange={(e) => setDurationMinutes(e.target.value)}
+              className="w-full h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm text-slate-900 disabled:opacity-60"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="examPassing" className="block text-xs font-bold text-slate-700 mb-1.5">
+              درجة النجاح (اختياري — افتراضياً 50% من {totalPoints})
+            </label>
+            <input
+              id="examPassing"
+              type="number"
+              min={1}
+              max={Math.max(1, totalPoints)}
+              disabled={isLocked}
+              value={passingMarks}
+              onChange={(e) => setPassingMarks(e.target.value)}
+              placeholder={String(Math.max(1, Math.ceil(totalPoints * 0.5)))}
+              className="w-full h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm text-slate-900 disabled:opacity-60"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Questions Section */}
+      <section className="space-y-4">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <h2 className="text-base sm:text-lg font-extrabold text-[#172554]">
+            الأسئلة ({questions.length}) • الإجمالي {totalPoints} درجة
+          </h2>
+
+          {!isLocked && (
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={() => {
+                  setImportError('');
+                  setImportPreview(null);
+                  setIsImportOpen(true);
+                }}
+                className="min-h-[44px] px-3.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Upload className="w-4 h-4" />
+                <span>استيراد سريع (JSON / CSV)</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setQuestions((prev) => [...prev, makeEmptyMcqQuestion()])}
+                className="min-h-[44px] px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                <span>إضافة اختيار من متعدد</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setQuestions((prev) => [...prev, makeEmptyTfQuestion()])}
+                className="min-h-[44px] px-3.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                <span>إضافة صح / خطأ</span>
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="space-y-4">
+          {questions.map((q, qIdx) => (
+            <div
+              key={qIdx}
+              className="bg-white rounded-[24px] p-5 border border-slate-200 shadow-xs space-y-4"
+            >
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex items-center gap-2">
+                  <span className="px-2.5 py-1 rounded-lg bg-[#172554] text-white text-xs font-extrabold">
+                    سؤال {qIdx + 1}
+                  </span>
+                  <span className="text-xs font-bold text-slate-600">
+                    {q.questionType === 'true_false' ? 'صح / خطأ' : 'اختيار من متعدد'}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                    <span>الدرجة:</span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={100}
+                      disabled={isLocked}
+                      value={q.points}
+                      onChange={(e) =>
+                        updateQuestion(qIdx, { points: Math.max(1, Number(e.target.value) || 1) })
+                      }
+                      className="w-16 h-10 px-2 rounded-lg bg-slate-50 border border-slate-200 text-base sm:text-sm text-center font-bold"
+                    />
+                  </label>
+
+                  {!isLocked && questions.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setQuestions((prev) => prev.filter((_, idx) => idx !== qIdx))
+                      }
+                      className="min-w-[44px] min-h-[44px] rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 flex items-center justify-center cursor-pointer"
+                      aria-label={`حذف السؤال ${qIdx + 1}`}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  نص السؤال <span className="text-rose-500">*</span>
+                </label>
+                <textarea
+                  rows={2}
+                  disabled={isLocked}
+                  value={q.questionText}
+                  onChange={(e) => updateQuestion(qIdx, { questionText: e.target.value })}
+                  dir="auto"
+                  placeholder="اكتب نص السؤال هنا..."
+                  className="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm text-slate-900 font-medium disabled:opacity-60"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  مقطع كود برمجي (اختياري)
+                </label>
+                <textarea
+                  rows={2}
+                  dir="ltr"
+                  disabled={isLocked}
+                  value={q.codeSnippet || ''}
+                  onChange={(e) => updateQuestion(qIdx, { codeSnippet: e.target.value })}
+                  placeholder="// Optional code snippet..."
+                  className="w-full p-3 rounded-xl bg-slate-900 text-slate-100 border border-slate-700 font-mono text-base sm:text-sm disabled:opacity-60"
+                />
+              </div>
+
+              {/* Options */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-700">
+                    الخيارات (اختر الإجابة الصحيحة)
+                  </span>
+                  {!isLocked && q.questionType === 'mcq' && q.options.length < 6 && (
+                    <button
+                      type="button"
+                      onClick={() => addOptionToQuestion(qIdx)}
+                      className="text-xs font-bold text-blue-700 hover:text-blue-900 min-h-[44px] px-2 cursor-pointer"
+                    >
+                      + إضافة خيار
+                    </button>
+                  )}
+                </div>
+
+                {q.options.map((opt, optIdx) => {
+                  const isCorrect = q.correctOptionId === opt.id;
+                  return (
+                    <div key={opt.id} className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={isLocked}
+                        onClick={() => updateQuestion(qIdx, { correctOptionId: opt.id })}
+                        aria-label={`تحديد الخيار ${OPTION_LETTERS[optIdx]} كإجابة صحيحة للسؤال ${qIdx + 1}`}
+                        className={`min-w-[44px] min-h-[44px] rounded-xl font-extrabold text-xs border flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
+                          isCorrect
+                            ? 'bg-emerald-600 text-white border-emerald-600'
+                            : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'
+                        }`}
+                      >
+                        {OPTION_LETTERS[optIdx]}
+                      </button>
+
+                      <input
+                        type="text"
+                        disabled={isLocked}
+                        value={opt.text}
+                        onChange={(e) => updateOptionText(qIdx, optIdx, e.target.value)}
+                        dir="auto"
+                        placeholder={`نص الخيار ${OPTION_LETTERS[optIdx]}`}
+                        className="flex-1 h-11 px-3 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm text-slate-900 font-medium disabled:opacity-60"
+                      />
+
+                      {!isLocked && q.questionType === 'mcq' && q.options.length > 2 && (
+                        <button
+                          type="button"
+                          onClick={() => removeOptionFromQuestion(qIdx, optIdx)}
+                          className="min-w-[44px] min-h-[44px] rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-700 flex items-center justify-center cursor-pointer shrink-0"
+                          aria-label={`حذف الخيار ${OPTION_LETTERS[optIdx]}`}
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  تفسير الإجابة (يُعرض للطلاب بعد انتهاء موعد الامتحان)
+                </label>
+                <input
+                  type="text"
+                  disabled={isLocked}
+                  value={q.explanation || ''}
+                  onChange={(e) => updateQuestion(qIdx, { explanation: e.target.value })}
+                  dir="auto"
+                  placeholder="توضيح مختصر سبب صحة الإجابة..."
+                  className="w-full h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm text-slate-900 font-medium disabled:opacity-60"
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Action Footer */}
+      {!isLocked && (
+        <div className="flex items-center gap-3 flex-wrap pt-2">
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={() => handleSave('draft')}
+            className="min-h-[44px] px-5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
+          >
+            <Save className="w-4 h-4" />
+            <span>حفظ كمسودة</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={() => handleSave('published')}
+            className="min-h-[44px] px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-2 shadow-md cursor-pointer disabled:opacity-60"
+          >
+            <Send className="w-4 h-4" />
+            <span>نشر الامتحان للطلاب</span>
+          </button>
+
+          {isEditing && initialExam && (
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={handleDeleteExam}
+              className="min-h-[44px] px-4 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer ms-auto disabled:opacity-60"
+            >
+              <Trash2 className="w-4 h-4" />
+              <span>حذف الامتحان</span>
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Bulk JSON/CSV Import Modal */}
+      {isImportOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="bulkImportTitle"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+        >
+          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 id="bulkImportTitle" className="text-lg font-extrabold text-slate-900">
+                الاستيراد السريع لبنك الأسئلة (JSON / CSV)
+              </h2>
+              <button
+                type="button"
+                onClick={() => setIsImportOpen(false)}
+                className="min-w-[44px] min-h-[44px] rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center cursor-pointer"
+                aria-label="إغلاق نافذة الاستيراد"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setImportFormat('json')}
+                className={`min-h-[44px] px-4 rounded-xl text-xs font-extrabold border cursor-pointer ${
+                  importFormat === 'json'
+                    ? 'bg-[#172554] text-white border-[#172554]'
+                    : 'bg-slate-50 text-slate-700 border-slate-200'
+                }`}
+              >
+                JSON
+              </button>
+              <button
+                type="button"
+                onClick={() => setImportFormat('csv')}
+                className={`min-h-[44px] px-4 rounded-xl text-xs font-extrabold border cursor-pointer ${
+                  importFormat === 'csv'
+                    ? 'bg-[#172554] text-white border-[#172554]'
+                    : 'bg-slate-50 text-slate-700 border-slate-200'
+                }`}
+              >
+                CSV
+              </button>
+              <label className="min-h-[44px] px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ms-auto">
+                <Upload className="w-4 h-4" />
+                <span>اختيار ملف</span>
+                <input
+                  type="file"
+                  accept=".json,.csv,text/csv,application/json"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const text = await file.text();
+                    setImportText(text);
+                    if (file.name.toLowerCase().endsWith('.csv')) setImportFormat('csv');
+                    if (file.name.toLowerCase().endsWith('.json')) setImportFormat('json');
+                  }}
+                />
+              </label>
+            </div>
+
+            <div>
+              <label htmlFor="bulkImportText" className="block text-xs font-bold text-slate-700 mb-1">
+                {importFormat === 'json'
+                  ? 'الصق مصفوفة JSON للأسئلة'
+                  : 'الصق CSV بالعناوين: questionText,type,option1,option2,option3,option4,correctOption,points,explanation'}
+              </label>
+              <textarea
+                id="bulkImportText"
+                rows={7}
+                dir="ltr"
+                value={importText}
+                onChange={(e) => setImportText(e.target.value)}
+                placeholder={
+                  importFormat === 'json'
+                    ? '[{"questionText":"What is ReLU?","options":["Activation","Optimizer"],"correctIndex":0,"points":5}]'
+                    : 'questionText,type,option1,option2,correctOption,points\n"2+2=?",mcq,3,4,2,5'
+                }
+                className="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 font-mono text-base sm:text-sm text-slate-900"
+              />
+            </div>
+
+            {importError && (
+              <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold">
+                {importError}
+              </div>
+            )}
+
+            {importPreview && (
+              <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2">
+                <p className="text-xs font-extrabold text-emerald-900">
+                  معاينة صالحة: {importPreview.length} سؤال جاهز للاستيراد
+                </p>
+                <ul className="space-y-1 text-xs text-emerald-950 max-h-40 overflow-y-auto">
+                  {importPreview.map((q, idx) => (
+                    <li key={idx}>
+                      {idx + 1}. {q.questionText} ({q.options.length} خيارات • {q.points} درجة)
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <button
+                type="button"
+                onClick={handlePreviewImport}
+                className="min-h-[44px] px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold cursor-pointer"
+              >
+                فحص ومعاينة
+              </button>
+
+              {importPreview && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => handleApplyImport('append')}
+                    className="min-h-[44px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer"
+                  >
+                    إضافة للأسئلة الحالية
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleApplyImport('replace')}
+                    className="min-h-[44px] px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold cursor-pointer"
+                  >
+                    استبدال الأسئلة
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -55,6 +55,7 @@ export function DoctorSettingsView({ instructor, courses }: DoctorSettingsViewPr
   );
 
   const [loggingOut, setLoggingOut] = useState(false);
+  const [activeTab, setActiveTab] = useState<'announcements' | 'security'>('announcements');
 
   // Password validation checks (minimum 10 characters)
   const hasMinLength = newPassword.length >= 10;
@@ -158,7 +159,7 @@ export function DoctorSettingsView({ instructor, courses }: DoctorSettingsViewPr
   };
 
   return (
-    <div className="space-y-5 sm:space-y-6 animate-fadeIn pb-6">
+    <div className="space-y-4 sm:space-y-6 animate-fadeIn pb-6 max-w-6xl mx-auto">
       {/* Header Banner */}
       <div className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-l from-[#172554] via-blue-900 to-indigo-950 p-5 sm:p-6 text-white shadow-lg">
         <div
@@ -218,9 +219,46 @@ export function DoctorSettingsView({ instructor, courses }: DoctorSettingsViewPr
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-        {/* 1. Course Announcements Form */}
-        <section className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/90 shadow-xs space-y-4">
+      {/* Segmented Tabs Switcher (matching Student SettingsView) */}
+      <div
+        role="tablist"
+        aria-label="خيارات الإعلانات والإعدادات"
+        className="bg-slate-200/80 p-1 sm:p-1.5 rounded-2xl flex items-center gap-1 shadow-2xs"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'announcements'}
+          onClick={() => setActiveTab('announcements')}
+          className={`flex-1 flex items-center justify-center gap-1.5 sm:gap-2 py-2.5 sm:py-3 px-3 min-h-[44px] rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer ${
+            activeTab === 'announcements'
+              ? 'bg-white text-blue-700 shadow-sm'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          <Megaphone className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+          <span>إعلانات المقررات</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'security'}
+          onClick={() => setActiveTab('security')}
+          className={`flex-1 flex items-center justify-center gap-1.5 sm:gap-2 py-2.5 sm:py-3 px-3 min-h-[44px] rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer ${
+            activeTab === 'security'
+              ? 'bg-white text-blue-700 shadow-sm'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          <Lock className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+          <span>تغيير كلمة السر</span>
+        </button>
+      </div>
+
+      {/* TAB 1: Course Announcements Form */}
+      {activeTab === 'announcements' && (
+        <section className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-7 border border-slate-200/90 shadow-2xs space-y-4 animate-fadeIn">
           <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100 flex-wrap">
             <div className="flex items-center gap-2.5">
               <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-100 shrink-0">
@@ -315,10 +353,12 @@ export function DoctorSettingsView({ instructor, courses }: DoctorSettingsViewPr
             </button>
           </form>
         </section>
+      )}
 
-        {/* 2. Password & Session Security */}
-        <section className="space-y-5">
-          <div className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/90 shadow-xs space-y-4">
+      {/* TAB 2: Password & Session Security */}
+      {activeTab === 'security' && (
+        <section className="space-y-5 animate-fadeIn">
+          <div className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-7 border border-slate-200/90 shadow-2xs space-y-4">
             <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
               <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-100 shrink-0">
                 <Lock className="w-5 h-5" />
@@ -479,7 +519,7 @@ export function DoctorSettingsView({ instructor, courses }: DoctorSettingsViewPr
             </form>
           </div>
 
-          <div className="bg-white rounded-2xl p-5 sm:p-6 border border-rose-200/90 shadow-xs flex items-center justify-between gap-3 flex-wrap">
+          <div className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-rose-200/90 shadow-2xs flex items-center justify-between gap-3 flex-wrap">
             <div>
               <h2 className="text-sm font-extrabold text-slate-900">إنهاء الجلسة الحالية</h2>
               <p className="text-xs text-slate-600 mt-0.5">
@@ -498,7 +538,7 @@ export function DoctorSettingsView({ instructor, courses }: DoctorSettingsViewPr
             </button>
           </div>
         </section>
-      </div>
+      )}
     </div>
   );
 }

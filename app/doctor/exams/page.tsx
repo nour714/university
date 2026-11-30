@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { connection } from 'next/server';
-import { ClipboardCheck, Plus, ArrowRight, Edit3, Lock, Users, Sparkles } from 'lucide-react';
+import { ClipboardCheck, Plus, Edit3, Lock, Users, Sparkles } from 'lucide-react';
 import { requireInstructor } from '@/server/auth/requireAuth';
 import { listInstructorExams } from '@/server/instructor/examsService';
 
@@ -49,14 +49,6 @@ export default async function DoctorExamsPage() {
             >
               <Plus className="w-4 h-4 stroke-[2.5]" />
               <span>إنشاء امتحان جديد</span>
-            </Link>
-
-            <Link
-              href="/doctor"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-xl bg-white text-slate-900 text-xs font-bold hover:bg-slate-50 active:scale-95 transition-all shadow-xs"
-            >
-              <ArrowRight className="w-4 h-4" />
-              <span>الرئيسية</span>
             </Link>
           </div>
         </div>

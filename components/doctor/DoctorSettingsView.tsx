@@ -1,13 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   Megaphone,
   Lock,
   LogOut,
-  ArrowRight,
   Send,
   CheckCircle2,
   AlertCircle,
@@ -137,14 +135,6 @@ export function DoctorSettingsView({ instructor, courses }: DoctorSettingsViewPr
               {instructor.fullName} • {instructor.title}
             </p>
           </div>
-
-          <Link
-            href="/doctor"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-xl bg-white text-slate-900 text-xs font-bold hover:bg-slate-50 transition-colors shadow-xs"
-          >
-            <ArrowRight className="w-4 h-4" />
-            <span>الرئيسية</span>
-          </Link>
         </div>
       </div>
 

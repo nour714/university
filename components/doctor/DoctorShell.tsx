@@ -179,7 +179,7 @@ export function DoctorShell({ instructor, children }: DoctorShellProps) {
               </p>
             </div>
 
-            {navItems.map((item) => {
+            {navItems.slice(0, 4).map((item) => {
               const Icon = item.icon;
               return (
                 <div key={item.href} className="w-full">

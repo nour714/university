@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { BookOpen, ArrowLeft, ArrowRight, Users, FileText, ClipboardCheck, Sparkles } from 'lucide-react';
+import { BookOpen, ArrowLeft, Users, FileText, ClipboardCheck, Sparkles } from 'lucide-react';
 import { requireInstructor } from '@/server/auth/requireAuth';
 import { listInstructorCourses } from '@/server/instructor/service';
 
@@ -32,14 +32,6 @@ export default async function DoctorCoursesPage() {
               إدارة المحاضرات والملفات والوسائط لمقررات {instructor.instructorProfile.fullName}
             </p>
           </div>
-
-          <Link
-            href="/doctor"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-xl bg-white text-slate-900 text-xs font-bold hover:bg-slate-50 transition-colors shadow-xs"
-          >
-            <ArrowRight className="w-4 h-4" />
-            <span>العودة للرئيسية</span>
-          </Link>
         </div>
       </div>
 

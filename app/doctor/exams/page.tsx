@@ -45,7 +45,7 @@ export default async function DoctorExamsPage() {
           <div className="flex items-center gap-2 flex-wrap">
             <Link
               href="/doctor/exams/new"
-              className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-extrabold shadow-sm shadow-blue-600/20 transition-all"
+              className="inline-flex items-center gap-1.5 px-4 py-2 min-h-[44px] rounded-xl bg-white hover:bg-slate-50 active:scale-95 text-slate-900 text-xs font-extrabold shadow-sm transition-all"
             >
               <Plus className="w-4 h-4 stroke-[2.5]" />
               <span>إنشاء امتحان جديد</span>

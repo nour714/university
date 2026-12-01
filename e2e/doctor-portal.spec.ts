@@ -111,6 +111,7 @@ test.describe('Phase 5 — Instructor Portal (/doctor) E2E & WCAG 2.1 AA Suite',
     await expect(page).toHaveURL(/\/doctor\/exams\/new$/);
 
     await page.locator('#examTitle').fill(examTitle);
+    await page.getByRole('button', { name: /كتابة الأسئلة واختيار الإجابات يدوياً/ }).click();
     await page.locator('textarea[placeholder="اكتب نص السؤال هنا..."]').first().fill('What is ReLU(5)?');
     await page.locator('input[placeholder="نص الخيار A"]').first().fill('5');
     await page.locator('input[placeholder="نص الخيار B"]').first().fill('0');

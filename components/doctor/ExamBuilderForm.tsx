@@ -657,238 +657,316 @@ export function ExamBuilderForm({ courses, initialExam }: ExamBuilderFormProps) 
       {/* Questions Section */}
       <section className="space-y-4">
         <div className="flex items-center justify-between gap-3 flex-wrap">
-          <h2 className="text-base sm:text-lg font-extrabold text-[#172554]">
-            الأسئلة ({questions.length}) • الإجمالي {totalPoints} درجة
-          </h2>
+          <div>
+            <h2 className="text-base sm:text-lg font-extrabold text-[#172554]">
+              إعداد أسئلة الامتحان
+            </h2>
+            <p className="text-xs text-slate-600 mt-0.5">
+              اختر استيراد امتحان محلول بصيغة PDF تلقائياً أو افتح المحرر اليدوي لكتابة الأسئلة
+            </p>
+          </div>
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white border border-slate-200/90 shadow-2xs text-xs font-extrabold text-slate-800">
+            <span className="text-[#172554]">{questions.length} سؤال</span>
+            <span className="text-slate-300">•</span>
+            <span className="text-blue-700">{totalPoints} درجة</span>
+          </div>
         </div>
 
-        {/* Two-Mode Question Creation Choice */}
+        {/* Two-Mode World-Class Bento Grid */}
         {!isLocked && (
           <div className="space-y-3">
-            {/* Option 1: Upload Solved Exam PDF */}
-            <div
-              onDragOver={(e) => {
-                e.preventDefault();
-                if (!pdfParsing) setIsPdfDragging(true);
-              }}
-              onDragLeave={() => setIsPdfDragging(false)}
-              onDrop={(e) => {
-                e.preventDefault();
-                setIsPdfDragging(false);
-                if (pdfParsing) return;
-                const droppedFile = e.dataTransfer.files?.[0];
-                if (droppedFile) handlePdfUpload(droppedFile);
-              }}
-              className={`bg-white rounded-2xl p-4 sm:p-5 border shadow-xs transition-all space-y-3 ${
-                isPdfDragging
-                  ? 'border-blue-500 bg-blue-50/40 ring-2 ring-blue-500/15'
-                  : 'border-slate-200/90 hover:border-blue-300'
-              }`}
-            >
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-start sm:items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-200/70 text-blue-700 flex items-center justify-center shrink-0">
-                    <FileText className="w-5 h-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="text-sm font-extrabold text-slate-900">
-                        رفع ملف PDF امتحان محلول
-                      </h3>
-                      <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold">
-                        استخراج تلقائي
-                      </span>
-                      {pdfFileName && !pdfParsing && (
-                        <span
-                          className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-bold truncate max-w-[180px]"
-                          dir="ltr"
-                        >
-                          {pdfFileName}
-                        </span>
-                      )}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
+              {/* Option 1: Interactive PDF Dropzone Card */}
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  if (!pdfParsing) setIsPdfDragging(true);
+                }}
+                onDragLeave={() => setIsPdfDragging(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setIsPdfDragging(false);
+                  if (pdfParsing) return;
+                  const droppedFile = e.dataTransfer.files?.[0];
+                  if (droppedFile) handlePdfUpload(droppedFile);
+                }}
+                className={`group relative overflow-hidden rounded-2xl bg-white border p-5 flex flex-col justify-between gap-4 shadow-xs transition-all duration-200 ${
+                  isPdfDragging
+                    ? 'border-blue-500 ring-2 ring-blue-500/20 bg-blue-50/30'
+                    : 'border-slate-200/90 hover:border-blue-400/80 hover:shadow-md'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white shadow-md shadow-blue-500/20 flex items-center justify-center shrink-0">
+                      <FileText className="w-5 h-5" />
                     </div>
-                    <p className="text-xs text-slate-600 mt-0.5">
-                      ارفع أو اسحب ملف PDF يحتوي على الأسئلة والحلول لاستخراجها وتحديد الإجابات تلقائياً.
-                    </p>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h3 className="text-sm font-extrabold text-slate-900">
+                          استيراد من PDF محلول
+                        </h3>
+                        <span className="px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-800 border border-blue-300/60 text-[10px] font-bold">
+                          تلقائي
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-600 mt-0.5">
+                        يستخرج الأسئلة والخيارات والإجابات الصحيحة فورياً
+                      </p>
+                    </div>
                   </div>
-                </div>
 
-                <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap shrink-0">
                   <button
                     type="button"
                     onClick={() => setShowPdfTips((v) => !v)}
                     aria-expanded={showPdfTips}
-                    className={`min-h-[44px] px-3 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 border transition-colors cursor-pointer ${
+                    aria-label="عرض تنسيق PDF المدعوم"
+                    title="تنسيق PDF المدعوم"
+                    className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
                       showPdfTips
-                        ? 'bg-slate-800 text-white border-slate-800'
-                        : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200'
+                        ? 'bg-slate-900 text-white border-slate-900'
+                        : 'bg-slate-50 hover:bg-blue-50 text-slate-600 hover:text-blue-700 border-slate-200'
                     }`}
                   >
-                    <HelpCircle className="w-3.5 h-3.5" />
-                    <span>التنسيق المدعوم</span>
+                    <HelpCircle className="w-4 h-4" />
                   </button>
-
-                  <input
-                    ref={pdfInputRef}
-                    type="file"
-                    accept="application/pdf,.pdf"
-                    disabled={pdfParsing}
-                    onChange={(e) => handlePdfUpload(e.target.files?.[0])}
-                    className="hidden"
-                    id="examPdfUploadInput"
-                  />
-                  <label
-                    htmlFor="examPdfUploadInput"
-                    className={`min-h-[44px] px-4 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-extrabold inline-flex items-center gap-2 shadow-xs transition-all cursor-pointer ${
-                      pdfParsing ? 'opacity-60 pointer-events-none' : ''
-                    }`}
-                  >
-                    {pdfParsing ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>جاري تحليل الملف...</span>
-                      </>
-                    ) : (
-                      <>
-                        <Upload className="w-4 h-4" />
-                        <span>اختيار ملف PDF</span>
-                      </>
-                    )}
-                  </label>
                 </div>
+
+                <input
+                  ref={pdfInputRef}
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  disabled={pdfParsing}
+                  onChange={(e) => handlePdfUpload(e.target.files?.[0])}
+                  className="hidden"
+                  id="examPdfUploadInput"
+                />
+
+                <label
+                  htmlFor="examPdfUploadInput"
+                  className={`relative rounded-xl border-2 border-dashed px-4 py-5 text-center transition-all flex flex-col items-center justify-center gap-2 cursor-pointer ${
+                    pdfParsing
+                      ? 'border-blue-300 bg-blue-50/50 pointer-events-none'
+                      : isPdfDragging
+                      ? 'border-blue-500 bg-blue-50/80 scale-[1.01]'
+                      : 'border-slate-200 bg-slate-50/70 hover:border-blue-400 hover:bg-blue-50/40'
+                  }`}
+                >
+                  <div className="w-10 h-10 rounded-full bg-white border border-slate-200/90 shadow-2xs flex items-center justify-center text-blue-600 group-hover:scale-105 transition-transform">
+                    {pdfParsing ? (
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                    ) : (
+                      <Upload className="w-5 h-5" />
+                    )}
+                  </div>
+
+                  <div className="space-y-1">
+                    <p className="text-xs sm:text-sm font-extrabold text-slate-900">
+                      {pdfParsing
+                        ? 'جاري قراءة وتحليل ملف الامتحان...'
+                        : 'اسحب ملف PDF المحلول هنا أو اضغط للاختيار'}
+                    </p>
+                    <p className="text-[11px] font-medium text-slate-500">
+                      ملف PDF نصي (حتى 10MB) • يدعم العربية والإنجليزية والـ Answer Key
+                    </p>
+                  </div>
+
+                  {pdfFileName && !pdfParsing && (
+                    <span
+                      className="mt-1 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-blue-200 text-blue-800 text-[11px] font-bold shadow-2xs max-w-full truncate"
+                      dir="ltr"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                      <span className="truncate">{pdfFileName}</span>
+                    </span>
+                  )}
+                </label>
+
+                {showPdfTips && (
+                  <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-700 space-y-1 animate-fadeIn">
+                    <p className="font-bold text-slate-900">الصيغ المدعومة للاستخراج التلقائي:</p>
+                    <p>• ترقيم الأسئلة: <code className="font-mono bg-white px-1 rounded border border-slate-200">1.</code> أو <code className="font-mono bg-white px-1 rounded border border-slate-200">Q1:</code> أو <code className="font-mono bg-white px-1 rounded border border-slate-200">س1:</code></p>
+                    <p>• الخيارات: <code className="font-mono bg-white px-1 rounded border border-slate-200">A) B) C) D)</code> أو <code className="font-mono bg-white px-1 rounded border border-slate-200">أ) ب) ج) د)</code></p>
+                    <p>• الإجابة الصحيحة: بسطر <code className="font-mono bg-white px-1 rounded border border-slate-200">Answer: B</code> / <code className="font-mono bg-white px-1 rounded border border-slate-200">الإجابة: ب</code>، أو علامة <code className="font-mono bg-white px-1 rounded border border-slate-200">*</code> / <code className="font-mono bg-white px-1 rounded border border-slate-200">✓</code>، أو <code className="font-mono bg-white px-1 rounded border border-slate-200">Answer Key</code>.</p>
+                  </div>
+                )}
               </div>
 
-              {showPdfTips && (
-                <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-700 space-y-1 animate-fadeIn">
-                  <p className="font-bold text-slate-900">الصيغ المدعومة للاستخراج التلقائي:</p>
-                  <p>• ترقيم الأسئلة: <code className="font-mono bg-white px-1 rounded border border-slate-200">1.</code> أو <code className="font-mono bg-white px-1 rounded border border-slate-200">Q1:</code> أو <code className="font-mono bg-white px-1 rounded border border-slate-200">س1:</code></p>
-                  <p>• الخيارات: <code className="font-mono bg-white px-1 rounded border border-slate-200">A) B) C) D)</code> أو <code className="font-mono bg-white px-1 rounded border border-slate-200">أ) ب) ج) د)</code></p>
-                  <p>• تحديد الإجابة الصحيحة: بسطر <code className="font-mono bg-white px-1 rounded border border-slate-200">Answer: B</code> / <code className="font-mono bg-white px-1 rounded border border-slate-200">الإجابة: ب</code>، أو علامة <code className="font-mono bg-white px-1 rounded border border-slate-200">*</code> أو <code className="font-mono bg-white px-1 rounded border border-slate-200">✓</code> بجانب الخيار، أو قسم <code className="font-mono bg-white px-1 rounded border border-slate-200">نموذج الإجابة / Answer Key</code> في نهاية الملف.</p>
-                </div>
-              )}
-
-              {pdfError && (
-                <div
-                  role="alert"
-                  className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold flex items-start gap-2 animate-fadeIn"
-                >
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                  <span>{pdfError}</span>
-                </div>
-              )}
-
-              {pdfWarnings.length > 0 && (
-                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs space-y-1 animate-fadeIn">
-                  <p className="font-extrabold flex items-center gap-1.5">
-                    <AlertTriangle className="w-4 h-4 shrink-0" />
-                    <span>ملاحظات للمراجعة ({pdfWarnings.length}):</span>
-                  </p>
-                  <ul className="list-disc list-inside space-y-0.5 font-medium">
-                    {pdfWarnings.slice(0, 5).map((w, idx) => (
-                      <li key={idx}>{w}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {pdfPendingQuestions && (
-                <div className="p-3.5 rounded-xl bg-blue-50/80 border border-blue-200 flex items-center justify-between gap-3 flex-wrap animate-fadeIn">
-                  <p className="text-xs font-extrabold text-blue-950">
-                    تم استخراج {pdfPendingQuestions.length} سؤال. لديك أسئلة مكتوبة حالياً، كيف تريد إضافتها؟
-                  </p>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <button
-                      type="button"
-                      onClick={() => applyPdfQuestions(pdfPendingQuestions, 'append', pdfWarnings)}
-                      className="min-h-[38px] px-3 rounded-lg bg-white hover:bg-slate-50 text-blue-800 border border-blue-300 text-xs font-extrabold cursor-pointer"
+              {/* Option 2: Manual Question Builder Card (Collapsed by default, opens on click) */}
+              <button
+                type="button"
+                aria-expanded={isManualEditorOpen}
+                onClick={() => setIsManualEditorOpen((prev) => !prev)}
+                className={`group relative overflow-hidden text-start rounded-2xl bg-white border p-5 flex flex-col justify-between gap-4 shadow-xs transition-all duration-200 cursor-pointer ${
+                  isManualEditorOpen
+                    ? 'border-blue-500 ring-2 ring-blue-500/15 bg-gradient-to-b from-blue-50/25 to-white shadow-sm'
+                    : 'border-slate-200/90 hover:border-slate-400 hover:-translate-y-0.5 hover:shadow-md'
+                }`}
+              >
+                <span className="flex items-start justify-between gap-3 w-full">
+                  <span className="flex items-center gap-3 min-w-0">
+                    <span
+                      className={`w-11 h-11 rounded-2xl text-white shadow-md flex items-center justify-center shrink-0 transition-all ${
+                        isManualEditorOpen
+                          ? 'bg-gradient-to-br from-blue-600 to-indigo-700 shadow-blue-500/20'
+                          : 'bg-gradient-to-br from-slate-800 to-slate-950 shadow-slate-900/15'
+                      }`}
                     >
-                      إضافة للأسئلة الحالية
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => applyPdfQuestions(pdfPendingQuestions, 'replace', pdfWarnings)}
-                      className="min-h-[38px] px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold cursor-pointer"
-                    >
-                      استبدال الأسئلة الحالية
-                    </button>
-                  </div>
-                </div>
-              )}
+                      <PenLine className="w-5 h-5" />
+                    </span>
+                    <span className="min-w-0 block">
+                      <span className="flex items-center gap-2 flex-wrap">
+                        <span className="text-sm font-extrabold text-slate-900">
+                          كتابة الأسئلة واختيار الإجابات يدوياً
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${
+                            isManualEditorOpen
+                              ? 'bg-emerald-500/10 text-emerald-800 border-emerald-300/60'
+                              : 'bg-slate-100 text-slate-600 border-slate-200'
+                          }`}
+                        >
+                          {isManualEditorOpen ? 'مفتوح الآن' : 'مخفي حتى الضغط'}
+                        </span>
+                      </span>
+                      <span className="text-xs text-slate-600 mt-0.5 block">
+                        أنشئ الأسئلة بنفسك وحدد الخيارات والإجابات الصحيحة بالتفصيل
+                      </span>
+                    </span>
+                  </span>
+                </span>
+
+                <span className="rounded-xl bg-slate-50/90 border border-slate-200/70 p-3.5 grid grid-cols-2 gap-2.5 w-full text-[11px] font-bold text-slate-700">
+                  <span className="flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                    <span>اختيار من متعدد (MCQ)</span>
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                    <span>أسئلة صح / خطأ</span>
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                    <span>مقاطع كود وشرح للإجابة</span>
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                    <span>استيراد JSON / CSV</span>
+                  </span>
+                </span>
+
+                <span className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 w-full">
+                  <span className="text-xs font-bold text-slate-600">
+                    {isManualEditorOpen ? 'اضغط لإخفاء محرر الأسئلة' : 'اضغط لفتح محرر الأسئلة'}
+                  </span>
+                  <span
+                    className={`min-h-[38px] px-3.5 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 transition-colors ${
+                      isManualEditorOpen
+                        ? 'bg-blue-600 text-white'
+                        : 'bg-slate-900 text-white group-hover:bg-blue-600'
+                    }`}
+                  >
+                    <span>{isManualEditorOpen ? 'إخفاء المحرر' : 'فتح المحرر اليدوي'}</span>
+                    <ChevronDown
+                      className={`w-4 h-4 transition-transform duration-200 ${
+                        isManualEditorOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </span>
+                </span>
+              </button>
             </div>
 
-            {/* Option 2: Manual Question Builder (collapsed by default, opens on click) */}
-            <button
-              type="button"
-              aria-expanded={isManualEditorOpen}
-              onClick={() => setIsManualEditorOpen((prev) => !prev)}
-              className={`w-full text-start bg-white rounded-2xl p-4 sm:p-5 border shadow-xs transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer ${
-                isManualEditorOpen
-                  ? 'border-blue-300 bg-blue-50/20'
-                  : 'border-slate-200/90 hover:border-blue-300 hover:bg-slate-50/70'
-              }`}
-            >
-              <div className="flex items-start sm:items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-slate-100 border border-slate-200 text-slate-800 flex items-center justify-center shrink-0">
-                  <PenLine className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-extrabold text-slate-900">
-                    كتابة الأسئلة واختيار الإجابات يدوياً
-                  </h3>
-                  <p className="text-xs text-slate-600 mt-0.5">
-                    {isManualEditorOpen
-                      ? 'إضافة الأسئلة وتعديل الخيارات وتحديد الإجابات الصحيحة أو استيراد JSON / CSV'
-                      : 'اضغط هنا لفتح محرر كتابة الأسئلة وتحديد الإجابات يدوياً'}
-                  </p>
+            {/* PDF Parse Feedback / Warnings / Conflict Resolution */}
+            {pdfError && (
+              <div
+                role="alert"
+                className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold flex items-start gap-2 animate-fadeIn"
+              >
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{pdfError}</span>
+              </div>
+            )}
+
+            {pdfWarnings.length > 0 && (
+              <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs space-y-1 animate-fadeIn">
+                <p className="font-extrabold flex items-center gap-1.5">
+                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                  <span>ملاحظات للمراجعة ({pdfWarnings.length}):</span>
+                </p>
+                <ul className="list-disc list-inside space-y-0.5 font-medium">
+                  {pdfWarnings.slice(0, 5).map((w, idx) => (
+                    <li key={idx}>{w}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {pdfPendingQuestions && (
+              <div className="p-4 rounded-2xl bg-blue-50/90 border border-blue-200 flex items-center justify-between gap-3 flex-wrap animate-fadeIn">
+                <p className="text-xs sm:text-sm font-extrabold text-blue-950">
+                  تم استخراج {pdfPendingQuestions.length} سؤال من الملف. لديك أسئلة مكتوبة حالياً، كيف تريد إضافتها؟
+                </p>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => applyPdfQuestions(pdfPendingQuestions, 'append', pdfWarnings)}
+                    className="min-h-[40px] px-3.5 rounded-xl bg-white hover:bg-slate-50 text-blue-800 border border-blue-300 text-xs font-extrabold cursor-pointer"
+                  >
+                    إضافة للأسئلة الحالية
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyPdfQuestions(pdfPendingQuestions, 'replace', pdfWarnings)}
+                    className="min-h-[40px] px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold cursor-pointer"
+                  >
+                    استبدال الأسئلة الحالية
+                  </button>
                 </div>
               </div>
-
-              <span className="self-start sm:self-center min-h-[44px] px-4 rounded-xl bg-slate-100 text-slate-800 border border-slate-200/80 text-xs font-extrabold inline-flex items-center gap-1.5 shrink-0">
-                <span>{isManualEditorOpen ? 'إخفاء المحرر' : 'فتح المحرر'}</span>
-                <ChevronDown
-                  className={`w-4 h-4 transition-transform duration-200 ${
-                    isManualEditorOpen ? 'rotate-180' : ''
-                  }`}
-                />
-              </span>
-            </button>
+            )}
           </div>
         )}
 
         {(isManualEditorOpen || isLocked) && (
           <div className="space-y-4 animate-fadeIn">
             {!isLocked && (
-              <div className="flex items-center gap-2 flex-wrap">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setImportError('');
-                    setImportPreview(null);
-                    setIsImportOpen(true);
-                  }}
-                  className="min-h-[44px] px-3.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Upload className="w-4 h-4" />
-                  <span>استيراد سريع (JSON / CSV)</span>
-                </button>
+              <div className="bg-white rounded-2xl p-3.5 sm:p-4 border border-slate-200/90 shadow-xs flex items-center justify-between gap-3 flex-wrap">
+                <span className="text-xs sm:text-sm font-extrabold text-slate-900">
+                  أدوات المحرر ({questions.length} سؤال)
+                </span>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setImportError('');
+                      setImportPreview(null);
+                      setIsImportOpen(true);
+                    }}
+                    className="min-h-[44px] px-3.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Upload className="w-4 h-4" />
+                    <span>استيراد سريع (JSON / CSV)</span>
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={() => setQuestions((prev) => [...prev, makeEmptyMcqQuestion()])}
-                  className="min-h-[44px] px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>إضافة اختيار من متعدد</span>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => setQuestions((prev) => [...prev, makeEmptyMcqQuestion()])}
+                    className="min-h-[44px] px-3.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>إضافة اختيار من متعدد</span>
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={() => setQuestions((prev) => [...prev, makeEmptyTfQuestion()])}
-                  className="min-h-[44px] px-3.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>إضافة صح / خطأ</span>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => setQuestions((prev) => [...prev, makeEmptyTfQuestion()])}
+                    className="min-h-[44px] px-3.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>إضافة صح / خطأ</span>
+                  </button>
+                </div>
               </div>
             )}
 

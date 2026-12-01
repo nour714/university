@@ -71,7 +71,7 @@ function makeEmptyMcqQuestion(): InstructorExamQuestionDraft {
       { id: 'opt_d', text: '' },
     ],
     correctOptionId: 'opt_a',
-    points: 2,
+    points: 1,
     explanation: '',
   };
 }

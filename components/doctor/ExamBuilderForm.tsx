@@ -97,6 +97,23 @@ function makeEmptyTfQuestion(): InstructorExamQuestionDraft {
   };
 }
 
+function SectionTogglePill({ isOpen }: { isOpen: boolean }) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors shrink-0 ${
+        isOpen
+          ? 'bg-blue-50 text-blue-700'
+          : 'bg-slate-100 text-slate-700 group-hover:bg-blue-50 group-hover:text-blue-700'
+      }`}
+    >
+      <span>{isOpen ? 'إخفاء' : 'إظهار'}</span>
+      <ChevronDown
+        className={`w-4 h-4 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+      />
+    </span>
+  );
+}
+
 export function ExamBuilderForm({ courses, initialExam }: ExamBuilderFormProps) {
   const router = useRouter();
   const isEditing = Boolean(initialExam);
@@ -130,6 +147,7 @@ export function ExamBuilderForm({ courses, initialExam }: ExamBuilderFormProps) 
   // Two-mode question creation state:
   // Option 1: PDF solved exam upload; Option 2: Manual question builder (collapsed by default on new exams)
   const [isBasicInfoOpen, setIsBasicInfoOpen] = useState(!isLocked);
+  const [isQuestionsSectionOpen, setIsQuestionsSectionOpen] = useState(!isLocked);
   const [isManualEditorOpen, setIsManualEditorOpen] = useState(isEditing);
   const [pdfParsing, setPdfParsing] = useState(false);
   const [pdfFileName, setPdfFileName] = useState('');
@@ -237,6 +255,7 @@ export function ExamBuilderForm({ courses, initialExam }: ExamBuilderFormProps) 
         const res = await updateExamAction(initialExam.id, payload);
         if (!res.success) {
           setIsBasicInfoOpen(true);
+          setIsQuestionsSectionOpen(true);
           setFeedback({ type: 'error', text: res.error || 'تعذر تحديث الامتحان.' });
           return;
         }
@@ -252,6 +271,7 @@ export function ExamBuilderForm({ courses, initialExam }: ExamBuilderFormProps) 
         const res = await createExamAction(payload);
         if (!res.success || !res.examId) {
           setIsBasicInfoOpen(true);
+          setIsQuestionsSectionOpen(true);
           setFeedback({ type: 'error', text: res.error || 'تعذر إنشاء الامتحان.' });
           return;
         }
@@ -566,20 +586,7 @@ export function ExamBuilderForm({ courses, initialExam }: ExamBuilderFormProps) 
               )}
             </span>
 
-            <span
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors shrink-0 ${
-                isBasicInfoOpen
-                  ? 'bg-blue-50 text-blue-700'
-                  : 'bg-slate-100 text-slate-700 group-hover:bg-blue-50 group-hover:text-blue-700'
-              }`}
-            >
-              <span>{isBasicInfoOpen ? 'إخفاء' : 'إظهار'}</span>
-              <ChevronDown
-                className={`w-4 h-4 transition-transform duration-200 ${
-                  isBasicInfoOpen ? 'rotate-180' : ''
-                }`}
-              />
-            </span>
+            <SectionTogglePill isOpen={isBasicInfoOpen} />
           </button>
         </h2>
 
@@ -712,21 +719,42 @@ export function ExamBuilderForm({ courses, initialExam }: ExamBuilderFormProps) 
 
       {/* Questions Section */}
       <section className="space-y-4">
-        <div className="flex items-center justify-between gap-3 flex-wrap">
-          <div>
-            <h2 className="text-base sm:text-lg font-extrabold text-[#172554]">
-              إعداد أسئلة الامتحان
-            </h2>
-            <p className="text-xs text-slate-600 mt-0.5">
-              اختر استيراد امتحان محلول بصيغة PDF تلقائياً أو افتح المحرر اليدوي لكتابة الأسئلة
-            </p>
-          </div>
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white border border-slate-200/90 shadow-2xs text-xs font-extrabold text-slate-800">
-            <span className="text-[#172554]">{questions.length} سؤال</span>
-            <span className="text-slate-300">•</span>
-            <span className="text-blue-700">{totalPoints} درجة</span>
-          </div>
+        <div className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/90 shadow-xs">
+          <h2 className="m-0">
+            <button
+              type="button"
+              onClick={() => setIsQuestionsSectionOpen((prev) => !prev)}
+              aria-expanded={isQuestionsSectionOpen}
+              aria-controls="exam-questions-content"
+              className="group w-full min-h-[44px] flex items-center justify-between gap-3 text-start cursor-pointer"
+            >
+              <span className="min-w-0 block">
+                <span className="block text-base font-extrabold text-[#172554]">
+                  إعداد أسئلة الامتحان
+                </span>
+                <span className="block text-xs font-medium text-slate-500 mt-1 truncate">
+                  {isQuestionsSectionOpen && !isLocked
+                    ? 'اختر استيراد امتحان محلول بصيغة PDF تلقائياً أو افتح المحرر اليدوي لكتابة الأسئلة'
+                    : `${questions.length} سؤال • ${totalPoints} درجة`}
+                </span>
+              </span>
+
+              <span className="inline-flex items-center gap-2 shrink-0">
+                {isQuestionsSectionOpen && (
+                  <span className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200/90 text-xs font-extrabold text-slate-800">
+                    <span className="text-[#172554]">{questions.length} سؤال</span>
+                    <span className="text-slate-300">•</span>
+                    <span className="text-blue-700">{totalPoints} درجة</span>
+                  </span>
+                )}
+                <SectionTogglePill isOpen={isQuestionsSectionOpen} />
+              </span>
+            </button>
+          </h2>
         </div>
+
+        {isQuestionsSectionOpen && (
+          <div id="exam-questions-content" className="space-y-4 animate-fadeIn">
 
         {/* Two-Mode World-Class Bento Grid */}
         {!isLocked && (
@@ -1180,6 +1208,8 @@ export function ExamBuilderForm({ courses, initialExam }: ExamBuilderFormProps) 
             </div>
           ))}
             </div>
+          </div>
+        )}
           </div>
         )}
       </section>

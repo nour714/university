@@ -47,6 +47,12 @@ interface ExamBuilderFormProps {
 
 const OPTION_IDS = ['opt_a', 'opt_b', 'opt_c', 'opt_d', 'opt_e', 'opt_f'] as const;
 const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
+const EXAM_TYPE_LABELS: Record<'quiz' | 'midterm' | 'practical' | 'final', string> = {
+  quiz: 'كويز دوري',
+  midterm: 'ميدتيرم فصلي',
+  practical: 'اختبار عملي',
+  final: 'امتحان نهائي',
+};
 
 function toLocalDateTimeInput(iso?: string): string {
   const d = iso ? new Date(iso) : new Date(Date.now() + 24 * 60 * 60 * 1000);
@@ -123,6 +129,7 @@ export function ExamBuilderForm({ courses, initialExam }: ExamBuilderFormProps) 
 
   // Two-mode question creation state:
   // Option 1: PDF solved exam upload; Option 2: Manual question builder (collapsed by default on new exams)
+  const [isBasicInfoOpen, setIsBasicInfoOpen] = useState(!isLocked);
   const [isManualEditorOpen, setIsManualEditorOpen] = useState(isEditing);
   const [pdfParsing, setPdfParsing] = useState(false);
   const [pdfFileName, setPdfFileName] = useState('');
@@ -153,6 +160,11 @@ export function ExamBuilderForm({ courses, initialExam }: ExamBuilderFormProps) 
   const totalPoints = useMemo(
     () => questions.reduce((sum, q) => sum + (Number(q.points) || 0), 0),
     [questions]
+  );
+
+  const selectedCourse = useMemo(
+    () => courses.find((c) => c.id === courseId),
+    [courses, courseId]
   );
 
   const updateQuestion = (index: number, patch: Partial<InstructorExamQuestionDraft>) => {
@@ -224,6 +236,7 @@ export function ExamBuilderForm({ courses, initialExam }: ExamBuilderFormProps) 
       if (isEditing && initialExam) {
         const res = await updateExamAction(initialExam.id, payload);
         if (!res.success) {
+          setIsBasicInfoOpen(true);
           setFeedback({ type: 'error', text: res.error || 'تعذر تحديث الامتحان.' });
           return;
         }
@@ -238,6 +251,7 @@ export function ExamBuilderForm({ courses, initialExam }: ExamBuilderFormProps) 
       } else {
         const res = await createExamAction(payload);
         if (!res.success || !res.examId) {
+          setIsBasicInfoOpen(true);
           setFeedback({ type: 'error', text: res.error || 'تعذر إنشاء الامتحان.' });
           return;
         }
@@ -526,132 +540,174 @@ export function ExamBuilderForm({ courses, initialExam }: ExamBuilderFormProps) 
       )}
 
       {/* Exam Metadata Card */}
-      <section className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/90 shadow-xs space-y-4">
-        <h2 className="text-base font-extrabold text-[#172554]">البيانات الأساسية للامتحان</h2>
+      <section className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/90 shadow-xs">
+        <h2 className="m-0">
+          <button
+            type="button"
+            onClick={() => setIsBasicInfoOpen((prev) => !prev)}
+            aria-expanded={isBasicInfoOpen}
+            aria-controls="exam-basic-info-fields"
+            className="group w-full min-h-[44px] flex items-center justify-between gap-3 text-start cursor-pointer"
+          >
+            <span className="min-w-0 block">
+              <span className="block text-base font-extrabold text-[#172554]">
+                البيانات الأساسية للامتحان
+              </span>
+              {!isBasicInfoOpen && (
+                <span className="block text-xs font-medium text-slate-500 mt-1 truncate">
+                  {selectedCourse
+                    ? `${selectedCourse.code} — ${selectedCourse.title}`
+                    : 'لم يُحدد المقرر'}
+                  {' • '}
+                  {EXAM_TYPE_LABELS[type]}
+                  {' • '}
+                  {durationMinutes || 0} دقيقة
+                </span>
+              )}
+            </span>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label htmlFor="examCourse" className="block text-xs font-bold text-slate-700 mb-1.5">
-              المقرر الدراسي <span className="text-rose-500">*</span>
-            </label>
-            <CustomSelect
-              id="examCourse"
-              disabled={isLocked}
-              value={courseId}
-              onChange={setCourseId}
-              options={courses.map((c) => ({
-                value: c.id,
-                label: c.title,
-                badge: c.code,
-              }))}
-            />
-          </div>
+            <span
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors shrink-0 ${
+                isBasicInfoOpen
+                  ? 'bg-blue-50 text-blue-700'
+                  : 'bg-slate-100 text-slate-700 group-hover:bg-blue-50 group-hover:text-blue-700'
+              }`}
+            >
+              <span>{isBasicInfoOpen ? 'إخفاء' : 'إظهار'}</span>
+              <ChevronDown
+                className={`w-4 h-4 transition-transform duration-200 ${
+                  isBasicInfoOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </span>
+          </button>
+        </h2>
 
-          <div>
-            <label htmlFor="examType" className="block text-xs font-bold text-slate-700 mb-1.5">
-              نوع التقييم
-            </label>
-            <CustomSelect
-              id="examType"
-              disabled={isLocked}
-              value={type}
-              onChange={(val) => setType(val as typeof type)}
-              options={[
-                { value: 'quiz', label: 'كويز دوري' },
-                { value: 'midterm', label: 'ميدتيرم فصلي' },
-                { value: 'practical', label: 'اختبار عملي' },
-                { value: 'final', label: 'امتحان نهائي' },
-              ]}
-            />
-          </div>
+        {isBasicInfoOpen && (
+          <div
+            id="exam-basic-info-fields"
+            className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4 pt-4 border-t border-slate-100 animate-fadeIn"
+          >
+            <div>
+              <label htmlFor="examCourse" className="block text-xs font-bold text-slate-700 mb-1.5">
+                المقرر الدراسي <span className="text-rose-500">*</span>
+              </label>
+              <CustomSelect
+                id="examCourse"
+                disabled={isLocked}
+                value={courseId}
+                onChange={setCourseId}
+                options={courses.map((c) => ({
+                  value: c.id,
+                  label: c.title,
+                  badge: c.code,
+                }))}
+              />
+            </div>
 
-          <div className="sm:col-span-2">
-            <label htmlFor="examTitle" className="block text-xs font-bold text-slate-700 mb-1.5">
-              عنوان الامتحان <span className="text-rose-500">*</span>
-            </label>
-            <input
-              id="examTitle"
-              type="text"
-              disabled={isLocked}
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="مثال: كويز 1 — الشبكات العصبية"
-              className="w-full h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm text-slate-900 font-medium disabled:opacity-60"
-            />
-          </div>
+            <div>
+              <label htmlFor="examType" className="block text-xs font-bold text-slate-700 mb-1.5">
+                نوع التقييم
+              </label>
+              <CustomSelect
+                id="examType"
+                disabled={isLocked}
+                value={type}
+                onChange={(val) => setType(val as typeof type)}
+                options={(Object.entries(EXAM_TYPE_LABELS) as Array<[typeof type, string]>).map(
+                  ([value, label]) => ({ value, label })
+                )}
+              />
+            </div>
 
-          <div className="sm:col-span-2">
-            <label htmlFor="examDesc" className="block text-xs font-bold text-slate-700 mb-1.5">
-              وصف وتعليمات الامتحان
-            </label>
-            <textarea
-              id="examDesc"
-              rows={2}
-              disabled={isLocked}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="تعليمات مختصرة للطلاب..."
-              className="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm text-slate-900 font-medium disabled:opacity-60"
-            />
-          </div>
+            <div className="sm:col-span-2">
+              <label htmlFor="examTitle" className="block text-xs font-bold text-slate-700 mb-1.5">
+                عنوان الامتحان <span className="text-rose-500">*</span>
+              </label>
+              <input
+                id="examTitle"
+                type="text"
+                disabled={isLocked}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="مثال: كويز 1 — الشبكات العصبية"
+                className="w-full h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm text-slate-900 font-medium disabled:opacity-60"
+              />
+            </div>
 
-          <div>
-            <label htmlFor="examStart" className="block text-xs font-bold text-slate-700 mb-1.5">
-              موعد الفتح <span className="text-rose-500">*</span>
-            </label>
-            <CustomDateTimePicker
-              id="examStart"
-              disabled={isLocked}
-              value={startDate}
-              onChange={setStartDate}
-            />
-          </div>
+            <div className="sm:col-span-2">
+              <label htmlFor="examDesc" className="block text-xs font-bold text-slate-700 mb-1.5">
+                وصف وتعليمات الامتحان
+              </label>
+              <textarea
+                id="examDesc"
+                rows={2}
+                disabled={isLocked}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="تعليمات مختصرة للطلاب..."
+                className="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm text-slate-900 font-medium disabled:opacity-60"
+              />
+            </div>
 
-          <div>
-            <label htmlFor="examEnd" className="block text-xs font-bold text-slate-700 mb-1.5">
-              موعد الإغلاق <span className="text-rose-500">*</span>
-            </label>
-            <CustomDateTimePicker
-              id="examEnd"
-              disabled={isLocked}
-              value={endDate}
-              onChange={setEndDate}
-            />
-          </div>
+            <div>
+              <label htmlFor="examStart" className="block text-xs font-bold text-slate-700 mb-1.5">
+                موعد الفتح <span className="text-rose-500">*</span>
+              </label>
+              <CustomDateTimePicker
+                id="examStart"
+                disabled={isLocked}
+                value={startDate}
+                onChange={setStartDate}
+              />
+            </div>
 
-          <div>
-            <label htmlFor="examDuration" className="block text-xs font-bold text-slate-700 mb-1.5">
-              المدة (بالدقائق)
-            </label>
-            <input
-              id="examDuration"
-              type="number"
-              min={5}
-              max={300}
-              disabled={isLocked}
-              value={durationMinutes}
-              onChange={(e) => setDurationMinutes(e.target.value)}
-              className="w-full h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm text-slate-900 disabled:opacity-60"
-            />
-          </div>
+            <div>
+              <label htmlFor="examEnd" className="block text-xs font-bold text-slate-700 mb-1.5">
+                موعد الإغلاق <span className="text-rose-500">*</span>
+              </label>
+              <CustomDateTimePicker
+                id="examEnd"
+                disabled={isLocked}
+                value={endDate}
+                onChange={setEndDate}
+              />
+            </div>
 
-          <div>
-            <label htmlFor="examPassing" className="block text-xs font-bold text-slate-700 mb-1.5">
-              درجة النجاح (اختياري — افتراضياً 50% من {totalPoints})
-            </label>
-            <input
-              id="examPassing"
-              type="number"
-              min={1}
-              max={Math.max(1, totalPoints)}
-              disabled={isLocked}
-              value={passingMarks}
-              onChange={(e) => setPassingMarks(e.target.value)}
-              placeholder={String(Math.max(1, Math.ceil(totalPoints * 0.5)))}
-              className="w-full h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm text-slate-900 disabled:opacity-60"
-            />
+            <div>
+              <label htmlFor="examDuration" className="block text-xs font-bold text-slate-700 mb-1.5">
+                المدة (بالدقائق)
+              </label>
+              <input
+                id="examDuration"
+                type="number"
+                min={5}
+                max={300}
+                disabled={isLocked}
+                value={durationMinutes}
+                onChange={(e) => setDurationMinutes(e.target.value)}
+                className="w-full h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm text-slate-900 disabled:opacity-60"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="examPassing" className="block text-xs font-bold text-slate-700 mb-1.5">
+                درجة النجاح (اختياري — افتراضياً 50% من {totalPoints})
+              </label>
+              <input
+                id="examPassing"
+                type="number"
+                min={1}
+                max={Math.max(1, totalPoints)}
+                disabled={isLocked}
+                value={passingMarks}
+                onChange={(e) => setPassingMarks(e.target.value)}
+                placeholder={String(Math.max(1, Math.ceil(totalPoints * 0.5)))}
+                className="w-full h-11 px-3.5 rounded-xl bg-slate-50 border border-slate-200 text-base sm:text-sm text-slate-900 disabled:opacity-60"
+              />
+            </div>
           </div>
-        </div>
+        )}
       </section>
 
       {/* Questions Section */}

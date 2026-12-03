@@ -370,7 +370,7 @@ export function CourseContentManager({ course }: CourseContentManagerProps) {
             <div className="flex items-center gap-2 flex-wrap">
               <Link
                 href="/doctor/courses"
-                className="group inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-bold transition-all active:scale-95"
+                className="group inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] rounded-full bg-white hover:bg-slate-50 border border-slate-200/90 text-slate-900 text-xs font-bold shadow-sm transition-all active:scale-95"
               >
                 <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
                 <span>مقرراتي</span>

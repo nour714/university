@@ -423,9 +423,9 @@ export async function updateInstructorExam(
       throw new AppError('not_found', 'الامتحان غير موجود.', 404);
     }
 
-    await assertInstructorOwnsCourse(instructorId, existing.course_id);
+    await assertInstructorOwnsCourse(instructorId, existing.course_id, tx);
     if (data.courseId !== existing.course_id) {
-      await assertInstructorOwnsCourse(instructorId, data.courseId);
+      await assertInstructorOwnsCourse(instructorId, data.courseId, tx);
     }
 
     const attemptsCount = Number(existing.sessions_count || 0) + Number(existing.submissions_count || 0);
@@ -563,7 +563,7 @@ export async function extendExamEndDate(
       throw new AppError('not_found', 'الامتحان غير موجود.', 404);
     }
 
-    await assertInstructorOwnsCourse(instructorId, existing.course_id);
+    await assertInstructorOwnsCourse(instructorId, existing.course_id, tx);
 
     if (existing.status === 'cancelled') {
       throw new AppError('exam_cancelled', 'لا يمكن تمديد امتحان تم إلغاؤه.', 409);
@@ -623,7 +623,7 @@ export async function cancelInstructorExam(
       throw new AppError('not_found', 'الامتحان غير موجود.', 404);
     }
 
-    await assertInstructorOwnsCourse(instructorId, existing.course_id);
+    await assertInstructorOwnsCourse(instructorId, existing.course_id, tx);
 
     await tx`
       UPDATE public.academic_exams
@@ -669,7 +669,7 @@ export async function deleteInstructorExam(
       throw new AppError('not_found', 'الامتحان غير موجود.', 404);
     }
 
-    await assertInstructorOwnsCourse(instructorId, existing.course_id);
+    await assertInstructorOwnsCourse(instructorId, existing.course_id, tx);
 
     const attemptsCount = Number(existing.sessions_count || 0) + Number(existing.submissions_count || 0);
     const dbNowMs = new Date(existing.db_now).getTime();

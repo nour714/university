@@ -60,6 +60,7 @@ export function SettingsView({ student: initialStudent }: { student?: StudentPro
 
   // FAQ accordion state
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
+  const [supportError, setSupportError] = useState('');
 
   const { addNotification } = useNotifications();
 
@@ -134,14 +135,19 @@ export function SettingsView({ student: initialStudent }: { student?: StudentPro
 
   const handleSupportSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!supportMessage.trim()) return;
+    setSupportError('');
+    setSupportSuccess(false);
+    if (!supportMessage.trim()) {
+      setSupportError('يرجى كتابة تفاصيل المشكلة أو الاستفسار أولاً.');
+      return;
+    }
 
     setSupportLoading(true);
 
     try {
       const selectedCategoryObj = categoryOptions.find((o) => o.value === supportCategory);
       const subject = `طلب دعم: ${selectedCategoryObj ? selectedCategoryObj.label : supportCategory}`;
-      const res = await submitSupportTicketAction(supportCategory, subject, supportMessage);
+      const res = await submitSupportTicketAction(supportCategory, subject, supportMessage, supportPriority);
       if (res.success && res.ticketNo) {
         setTicketId(res.ticketNo);
         setSupportSuccess(true);
@@ -153,11 +159,11 @@ export function SettingsView({ student: initialStudent }: { student?: StudentPro
           type: 'announcement',
           priority: 'normal',
         });
-      } else if (res.error) {
-        alert(res.error);
+      } else {
+        setSupportError(res.error || 'تعذر إرسال تذكرة الدعم، يرجى المحاولة مرة أخرى.');
       }
     } catch {
-      // Fallback
+      setSupportError('حدث خطأ في الاتصال بالخادم أثناء إرسال تذكرة الدعم.');
     } finally {
       setSupportLoading(false);
     }
@@ -239,7 +245,9 @@ export function SettingsView({ student: initialStudent }: { student?: StudentPro
               </span>
             </div>
             <p className="text-[11px] text-blue-200/90 font-medium mt-0.5">
-              طالب • المستوى 3 • الذكاء الاصطناعي
+              {student
+                ? `طالب • المستوى ${student.levelNumber ?? student.level} • ${student.department}`
+                : 'طالب أكاديمي • كلية الذكاء الاصطناعي'}
             </p>
           </div>
         </div>
@@ -486,7 +494,7 @@ export function SettingsView({ student: initialStudent }: { student?: StudentPro
                   <div className="grid grid-cols-2 gap-1.5 pt-1 text-[11px]">
                     <div className={`flex items-center gap-1 ${hasMinLength ? 'text-emerald-600 font-bold' : 'text-slate-600'}`}>
                       <Check className="w-3.5 h-3.5 shrink-0" />
-                      <span>8 خانات على الأقل</span>
+                      <span>10 خانات على الأقل</span>
                     </div>
                     <div className={`flex items-center gap-1 ${hasLetters ? 'text-emerald-600 font-bold' : 'text-slate-600'}`}>
                       <Check className="w-3.5 h-3.5 shrink-0" />
@@ -627,6 +635,13 @@ export function SettingsView({ student: initialStudent }: { student?: StudentPro
                 </p>
               </div>
             </div>
+
+            {supportError && (
+              <div role="alert" className="mb-3.5 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold flex items-start gap-2.5 animate-fadeIn">
+                <AlertCircle className="w-4.5 h-4.5 text-rose-600 shrink-0 mt-0.5" />
+                <span>{supportError}</span>
+              </div>
+            )}
 
             {supportSuccess && (
               <div className="mb-3.5 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-start gap-2.5 animate-fadeIn">

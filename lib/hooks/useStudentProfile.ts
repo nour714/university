@@ -24,13 +24,22 @@ export function useStudentProfile() {
     if (!inFlightPromise) {
       inFlightPromise = fetch('/api/student/profile')
         .then((res) => {
+          if (res.status === 401) {
+            cachedProfile = null;
+            return null;
+          }
           if (res.status === 403) {
+            cachedProfile = null;
             if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/account/change-password')) {
               window.location.replace('/account/change-password');
             }
             return null;
           }
-          return res.ok ? res.json() : null;
+          if (!res.ok) {
+            cachedProfile = null;
+            return null;
+          }
+          return res.json();
         })
         .then((data) => {
           if (data?.mustChangePassword) {

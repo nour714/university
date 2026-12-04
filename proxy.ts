@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import crypto from 'node:crypto';
+import { buildPageCspHeader } from '@/lib/security/csp';
 
 const isE2EHttp = process.env.E2E_HTTP_ONLY === '1';
 
@@ -79,24 +80,9 @@ export function proxy(request: NextRequest) {
     }
   }
 
-  // 4. Generate per-request cryptographic nonce for CSP
+  // 4. Generate per-request cryptographic nonce for single-source CSP (includes R2 upload origin when configured)
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
-  const isDev = process.env.NODE_ENV === 'development';
-
-  const cspHeader = `
-    default-src 'self';
-    script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://challenges.cloudflare.com${isDev ? " 'unsafe-eval'" : ''};
-    style-src 'self' 'unsafe-inline';
-    img-src 'self' data: blob:;
-    media-src 'self' https:;
-    font-src 'self' data:;
-    object-src 'none';
-    base-uri 'self';
-    form-action 'self';
-    frame-src 'self' https://challenges.cloudflare.com;
-    connect-src 'self' https://challenges.cloudflare.com;
-    frame-ancestors 'none';
-  `.replace(/\s{2,}/g, ' ').trim();
+  const cspHeader = buildPageCspHeader(nonce);
 
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-nonce', nonce);

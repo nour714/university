@@ -74,6 +74,7 @@ export async function submitAndGradeExam(
         SELECT 
           s.score, s.total_marks, s.percentage, s.passed,
           s.correct_count, s.wrong_count, s.unanswered_count,
+          s.auto_submitted,
           s.per_question,
           (now() >= ${exam.end_date}) AS is_revealed
         FROM public.academic_exam_submissions s
@@ -165,7 +166,8 @@ export async function submitAndGradeExam(
     }
 
     const totalMarks = exam.total_marks;
-    const percentage = totalMarks > 0 ? Math.round((totalScore / totalMarks) * 100) : 0;
+    const rawPercentage = totalMarks > 0 ? Math.round((totalScore / totalMarks) * 100) : 0;
+    const percentage = Math.min(100, Math.max(0, rawPercentage));
     const passed = totalScore >= exam.passing_marks;
 
     // 5. Insert final submission record (including answers and per_question jsonb)
@@ -208,16 +210,18 @@ export async function submitAndGradeExam(
        WHERE id = ${session.id}
     `;
 
-    // 7. Audit log (academic_grader has INSERT grant on audit_log from migration 002)
+    // 7. Audit log inside a SAVEPOINT so any non-critical audit error never aborts the submission tx (DB-05)
     try {
-      await tx`
-        INSERT INTO academic_private.audit_log (actor, action, details)
-        VALUES (
-          ${studentAccountId},
-          'EXAM_SUBMITTED',
-          ${tx.json({ exam_id: examId, score: totalScore, passed, auto_submitted: autoSubmitFlag })}
-        )
-      `;
+      await tx.savepoint(async (sp) => {
+        await sp`
+          INSERT INTO academic_private.audit_log (actor, action, details)
+          VALUES (
+            ${studentAccountId},
+            'EXAM_SUBMITTED',
+            ${sp.json({ exam_id: examId, score: totalScore, passed, auto_submitted: autoSubmitFlag })}
+          )
+        `;
+      });
     } catch (auditErr) {
       logger.error('Audit log failed inside submitAndGradeExam:', auditErr);
     }

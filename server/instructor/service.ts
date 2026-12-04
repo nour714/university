@@ -1,4 +1,5 @@
 import 'server-only';
+import type { Sql, TransactionSql } from 'postgres';
 import { instructorSql } from '@/lib/db/instructor.server';
 import { AppError } from '@/lib/errors';
 import {
@@ -7,15 +8,19 @@ import {
   InstructorRecentSubmission,
 } from '@/types/instructor';
 
+type InstructorDbClient = Sql | TransactionSql;
+
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Enforces strict per-course ownership for an authenticated instructor.
+ * Accepts an optional transaction client (`tx`) to avoid pool self-deadlocks (DB-04).
  * Throws 403 AppError if the instructor does not own `courseId`.
  */
 export async function assertInstructorOwnsCourse(
   instructorId: string,
-  courseId: string
+  courseId: string,
+  db: InstructorDbClient = instructorSql
 ): Promise<void> {
   if (!instructorId || !UUID_REGEX.test(instructorId) || !courseId || typeof courseId !== 'string') {
     throw new AppError('forbidden', 'غير مصرح لك بالوصول إلى هذا المقرر.', 403);
@@ -26,7 +31,7 @@ export async function assertInstructorOwnsCourse(
     throw new AppError('forbidden', 'غير مصرح لك بالوصول إلى هذا المقرر.', 403);
   }
 
-  const [ownership] = await instructorSql`
+  const [ownership] = await db`
     SELECT ic.course_id
     FROM public.instructor_courses ic
     JOIN public.academic_accounts a ON a.id = ic.instructor_id

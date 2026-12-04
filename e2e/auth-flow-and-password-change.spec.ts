@@ -113,8 +113,8 @@ test.describe('End-to-End Auth, mustChangePassword Gate, Portal Navigation & Log
         expect(isOverflowing).toBe(false);
 
         if (route === '/settings') {
-          // Verify full subtitle text displays cleanly without truncation
-          await expect(page.locator('text=طالب • المستوى 3 • الذكاء الاصطناعي')).toBeVisible();
+          // Verify dynamic student subtitle text displays cleanly without truncation
+          await expect(page.getByText(/طالب • المستوى 3 • .*الذكاء الاصطناعي/)).toBeVisible();
         }
       }
     }

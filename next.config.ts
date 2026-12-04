@@ -1,8 +1,5 @@
 import type { NextConfig } from "next";
 
-// Hardened Content-Security-Policy (Eliminated 'unsafe-eval' completely)
-const cspHeader = `default-src 'self'; img-src 'self' data: blob:; media-src 'self' https:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; frame-src 'self' https://challenges.cloudflare.com; connect-src 'self' https://challenges.cloudflare.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'`;
-
 const nextConfig: NextConfig = {
   /* config options here */
   poweredByHeader: false,
@@ -21,7 +18,7 @@ const nextConfig: NextConfig = {
   experimental: {
     agentUpgrade: 'security',
     serverActions: {
-      bodySizeLimit: '200kb',
+      bodySizeLimit: '1mb',
       allowedOrigins: process.env.ALLOWED_ORIGINS
         ? process.env.ALLOWED_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean)
         : undefined,
@@ -59,11 +56,6 @@ const nextConfig: NextConfig = {
           {
             key: 'Cross-Origin-Resource-Policy',
             value: 'same-origin',
-          },
-          // Production Content-Security-Policy (Enforced)
-          {
-            key: 'Content-Security-Policy',
-            value: cspHeader,
           },
         ],
       },

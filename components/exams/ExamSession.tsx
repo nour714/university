@@ -23,7 +23,7 @@ interface ExamSessionProps {
   exam: Exam;
   isSubmitting?: boolean;
   submitError?: string | null;
-  onFinishExam: (answers: Record<string, string>, isAutoSubmitted?: boolean) => void;
+  onFinishExam: (answers: Record<string, string>, isAutoSubmitted?: boolean) => Promise<boolean> | void;
 }
 
 export function ExamSession({
@@ -42,10 +42,56 @@ export function ExamSession({
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [flagged, setFlagged] = useState<Set<string>>(new Set());
   const [timeRemaining, setTimeRemaining] = useState<number>(0);
   const [showSubmitModal, setShowSubmitModal] = useState(false);
   const questionWorkspaceRef = useRef<HTMLDivElement>(null);
+
+  const answersRef = useRef<Record<string, string>>(answers);
+  const onFinishExamRef = useRef(onFinishExam);
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    answersRef.current = answers;
+  }, [answers]);
+
+  useEffect(() => {
+    onFinishExamRef.current = onFinishExam;
+  }, [onFinishExam]);
+
+  // Warn student before closing/refreshing tab while session is active
+  useEffect(() => {
+    if (isLoading || sessionError || !endTime) return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (!autoSubmittedRef.current) {
+        e.preventDefault();
+      }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [isLoading, sessionError, endTime]);
+
+  // Close submit confirmation modal on Escape
+  useEffect(() => {
+    if (!showSubmitModal) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isSubmitting) {
+        setShowSubmitModal(false);
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [showSubmitModal, isSubmitting]);
+
+  // Cleanup debounced autosave timer on unmount
+  useEffect(() => {
+    return () => {
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+      }
+    };
+  }, []);
 
   // Initialize or resume session strictly through server action (Finding E1)
   useEffect(() => {
@@ -57,12 +103,12 @@ export function ExamSession({
         if (!isMounted) return;
 
         if (res.status === 'submitted') {
-          onFinishExam(res.submission ? {} : {}, false);
+          await onFinishExamRef.current({}, false);
           return;
         }
 
         if (res.status === 'expired') {
-          onFinishExam(res.answers || {}, true);
+          await onFinishExamRef.current(res.answers || {}, true);
           return;
         }
 
@@ -70,9 +116,24 @@ export function ExamSession({
           if (res.questions && res.questions.length > 0) {
             setQuestions(res.questions);
           }
-          if (res.answers) {
-            setAnswers(res.answers);
+          const serverAnswers = res.answers || {};
+          // Merge any unsaved local sessionStorage draft answers if server has fewer keys
+          let mergedAnswers = serverAnswers;
+          if (typeof window !== 'undefined') {
+            try {
+              const draftRaw = sessionStorage.getItem(`exam_draft_${exam.id}`);
+              if (draftRaw) {
+                const parsedDraft = JSON.parse(draftRaw) as Record<string, string>;
+                if (parsedDraft && typeof parsedDraft === 'object') {
+                  mergedAnswers = { ...parsedDraft, ...serverAnswers };
+                }
+              }
+            } catch {
+              // Ignore malformed draft
+            }
           }
+          answersRef.current = mergedAnswers;
+          setAnswers(mergedAnswers);
           clockOffsetRef.current = res.serverNow - Date.now();
           setEndTime(res.endAt);
           const initialRemaining = Math.max(0, Math.ceil((res.endAt - res.serverNow) / 1000));
@@ -105,19 +166,46 @@ export function ExamSession({
     return () => {
       isMounted = false;
     };
-  }, [exam.id, onFinishExam]);
+  }, [exam.id]);
 
-  // Auto-submit handler (called when countdown hits zero) - single-flight protected (Finding E4)
-  const handleAutoSubmit = useCallback(() => {
+  // Auto-submit handler (called when countdown hits zero) - single-flight protected (CRIT-01 / Finding E4)
+  const handleAutoSubmit = useCallback(async () => {
     if (autoSubmittedRef.current) return;
     autoSubmittedRef.current = true;
-    onFinishExam(answers, true);
-  }, [answers, onFinishExam]);
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    const ok = await onFinishExamRef.current(answersRef.current, true);
+    if (ok === false) {
+      autoSubmittedRef.current = false;
+    } else if (typeof window !== 'undefined') {
+      try {
+        sessionStorage.removeItem(`exam_draft_${exam.id}`);
+      } catch {
+        // ignore
+      }
+    }
+  }, [exam.id]);
 
   // Manual submit handler
-  const handleManualSubmit = () => {
+  const handleManualSubmit = async () => {
+    if (autoSubmittedRef.current) return;
     autoSubmittedRef.current = true;
-    onFinishExam(answers, false);
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    const ok = await onFinishExamRef.current(answersRef.current, false);
+    if (ok === false) {
+      autoSubmittedRef.current = false;
+    } else if (typeof window !== 'undefined') {
+      try {
+        sessionStorage.removeItem(`exam_draft_${exam.id}`);
+      } catch {
+        // ignore
+      }
+    }
   };
 
   // Real-time authoritative Countdown timer
@@ -130,8 +218,7 @@ export function ExamSession({
       setTimeRemaining(remaining);
 
       if (remaining <= 0 && !autoSubmittedRef.current) {
-        autoSubmittedRef.current = true;
-        handleAutoSubmit();
+        void handleAutoSubmit();
       }
     };
 
@@ -152,17 +239,37 @@ export function ExamSession({
     };
   }, [endTime, isLoading, handleAutoSubmit]);
 
-  // Handle option select with persistent server auto-save
+  // Handle option select with persistent server auto-save (side-effect outside React state updater)
   const handleSelectOption = (optionId: string) => {
     if (!currentQuestion) return;
-    setAnswers((prev) => {
-      const next = {
-        ...prev,
-        [currentQuestion.id]: optionId,
-      };
-      saveExamAnswersAction(exam.id, next).catch(() => {});
-      return next;
-    });
+    const next = {
+      ...answersRef.current,
+      [currentQuestion.id]: optionId,
+    };
+    answersRef.current = next;
+    setAnswers(next);
+    setSaveStatus('saving');
+
+    if (typeof window !== 'undefined') {
+      try {
+        sessionStorage.setItem(`exam_draft_${exam.id}`, JSON.stringify(next));
+      } catch {
+        // ignore quota errors
+      }
+    }
+
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current);
+    }
+    saveTimerRef.current = setTimeout(() => {
+      saveExamAnswersAction(exam.id, answersRef.current)
+        .then((res) => {
+          setSaveStatus(res?.success ? 'saved' : 'error');
+        })
+        .catch(() => {
+          setSaveStatus('error');
+        });
+    }, 250);
   };
 
   // Toggle flag for current question
@@ -226,6 +333,25 @@ export function ExamSession({
   }
 
   const currentQuestion = questions[currentIndex];
+
+  if (!currentQuestion) {
+    return (
+      <div className="min-h-screen bg-slate-900 text-slate-100 flex flex-col items-center justify-center p-4" dir="rtl">
+        <div className="bg-slate-950/90 border border-slate-800 rounded-3xl p-6 sm:p-8 max-w-md w-full text-center shadow-2xl">
+          <AlertTriangle className="w-10 h-10 text-amber-400 mx-auto mb-3" />
+          <h2 className="text-lg font-extrabold text-white mb-2">لا توجد أسئلة متاحة حالياً</h2>
+          <p className="text-xs text-slate-300 mb-6">تعذر تحميل أسئلة الاختبار. يرجى تحديث الصفحة أو التواصل مع أستاذ المقرر.</p>
+          <Link
+            href="/exams"
+            className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-all"
+          >
+            <ArrowRight className="w-4 h-4" />
+            <span>العودة لقائمة الاختبارات</span>
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   // Warning thresholds
   const isDangerTime = timeRemaining <= 60; // under 1 minute
@@ -378,7 +504,26 @@ export function ExamSession({
         </aside>
 
         {/* Left Side in RTL: Active English Question Workspace (8 cols) */}
-        <main className="order-1 lg:order-2 lg:col-span-8 flex flex-col gap-4">
+        <section aria-label="مساحة السؤال" className="order-1 lg:order-2 lg:col-span-8 flex flex-col gap-4">
+          {submitError && !showSubmitModal && (
+            <div
+              role="alert"
+              className="p-3.5 rounded-2xl bg-rose-950/80 border border-rose-600/60 text-rose-200 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-3"
+            >
+              <div className="flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-rose-400" />
+                <span>{submitError}</span>
+              </div>
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={handleManualSubmit}
+                className="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs transition-colors cursor-pointer disabled:opacity-50"
+              >
+                {isSubmitting ? 'جاري الإرسال...' : 'إعادة محاولة التسليم'}
+              </button>
+            </div>
+          )}
           
           {/* Question Card */}
           <div 
@@ -492,12 +637,16 @@ export function ExamSession({
 
             {/* Auto-save & Status indicator (LTR) */}
             <div className="mt-5 sm:mt-6 pt-3.5 sm:pt-4 border-t border-slate-800/60 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 text-xs text-slate-400" dir="ltr">
-              <div className="flex items-center gap-1.5 text-emerald-400">
+              <div className={`flex items-center gap-1.5 ${saveStatus === 'error' ? 'text-amber-400' : 'text-emerald-400'}`}>
                 <ShieldCheck className="w-4 h-4 shrink-0" />
-                <span className="text-[11px] sm:text-xs">
-                  {answers[currentQuestion.id]
-                    ? 'Answer automatically saved'
-                    : 'Select an option to save answer...'}
+                <span className="text-[11px] sm:text-xs" role="status" aria-live="polite">
+                  {saveStatus === 'saving'
+                    ? 'Saving answer...'
+                    : saveStatus === 'error'
+                      ? 'Saved locally (offline — will submit on finish)'
+                      : answers[currentQuestion.id]
+                        ? 'Answer automatically saved'
+                        : 'Select an option to save answer...'}
                 </span>
               </div>
               <span className="text-slate-400 font-sans text-[11px] sm:text-xs">
@@ -544,19 +693,24 @@ export function ExamSession({
               </button>
             )}
           </div>
-        </main>
+        </section>
       </div>
 
       {/* 3. Submit Confirmation Modal */}
       {showSubmitModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 animate-fadeIn">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full max-h-[90vh] overflow-y-auto p-4 sm:p-7 shadow-2xl space-y-4 sm:space-y-5 animate-scaleUp">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="submit-exam-modal-title"
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 animate-fadeIn"
+        >
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full max-h-[90vh] overflow-y-auto p-4 sm:p-7 shadow-2xl space-y-4 sm:space-y-5">
             <div className="flex items-center gap-3 text-emerald-400">
               <div className="w-12 h-12 rounded-2xl bg-emerald-950/80 border border-emerald-600/40 flex items-center justify-center">
                 <CheckCircle2 className="w-6 h-6" />
               </div>
               <div>
-                <h3 className="text-lg font-bold text-white">تأكيد تسليم الامتحان</h3>
+                <h3 id="submit-exam-modal-title" className="text-lg font-bold text-white">تأكيد تسليم الامتحان</h3>
                 <p className="text-xs text-slate-400">مراجعة الحالة النهائية قبل الإرسال النهائي</p>
               </div>
             </div>

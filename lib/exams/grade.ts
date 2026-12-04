@@ -14,7 +14,14 @@ export interface GradeScale {
  * - >= 50%: تقدير مقبول (amber)
  * - < 50%:  راسب (red)
  */
-export function getGradeLabel(percentage: number): GradeScale {
+export function getGradeLabel(percentage: number, passed?: boolean): GradeScale {
+  if (passed === false) {
+    return {
+      label: 'راسب',
+      colorClass: 'text-red-600',
+      badgeClass: 'bg-red-50 text-red-700 border-red-200',
+    };
+  }
   if (percentage >= 85) {
     return {
       label: 'تقدير امتياز',

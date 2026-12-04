@@ -215,7 +215,7 @@ export function ExamCard({ exam }: ExamCardProps) {
           )}
 
           {isCompleted && exam.submission && (() => {
-            const grade = getGradeLabel(exam.submission.percentage);
+            const grade = getGradeLabel(exam.submission.percentage, exam.submission.passed);
             return (
               <div className="flex flex-wrap items-center gap-2 text-slate-700">
                 <span className="text-slate-500 text-xs">درجتك المحققة:</span>

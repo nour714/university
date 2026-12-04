@@ -10,11 +10,17 @@ import {
   ExamQuestionOption, 
   QuestionResultDetail 
 } from '@/types/exam';
-import { finalizeSessionIfExpired } from '@/server/exams/finalize';
+import {
+  finalizeSessionIfExpired,
+  finalizeExpiredSessionsForStudent,
+} from '@/server/exams/finalize';
 import { AppError } from '@/lib/errors';
 
 export async function listExams(studentAccountId?: string): Promise<ListExam[]> {
   if (!studentAccountId) return [];
+
+  // Lazily finalize any expired unsubmitted sessions for this student so results appear immediately (DB-02)
+  await finalizeExpiredSessionsForStudent(studentAccountId);
 
   const rows = await appSql`
     SELECT 
@@ -36,6 +42,7 @@ export async function listExams(studentAccountId?: string): Promise<ListExam[]> 
       COUNT(q.id) AS questions_count,
       s.score AS submission_score,
       s.total_marks AS submission_total,
+      s.percentage AS submission_percentage,
       s.passed AS submission_passed,
       s.submitted_at AS submission_time
     FROM public.academic_exams e
@@ -60,9 +67,9 @@ export async function listExams(studentAccountId?: string): Promise<ListExam[]> 
         answers: {},
         score: Number(r.submission_score),
         totalMarks: Number(r.submission_total),
-        percentage: Math.round((Number(r.submission_score) / Number(r.submission_total)) * 100),
+        percentage: Number(r.submission_percentage ?? 0),
         passed: Boolean(r.submission_passed),
-        submittedAt: new Date(r.submission_time).toLocaleDateString('ar-EG'),
+        submittedAt: new Date(r.submission_time).toISOString(),
       };
     }
 
@@ -102,6 +109,11 @@ export interface PublicExamWithEnrollment extends Exam {
  * Returns exam metadata only.
  */
 export const getPublicExamById = cache(async (examId: string, studentAccountId?: string): Promise<PublicExamWithEnrollment | null> => {
+  // Ensure any expired unsubmitted session for this student+exam is finalized before status check (DB-02)
+  if (studentAccountId) {
+    await finalizeSessionIfExpired(studentAccountId, examId);
+  }
+
   const [e] = await appSql`
     SELECT 
       e.id,
@@ -150,7 +162,7 @@ export const getPublicExamById = cache(async (examId: string, studentAccountId?:
       totalMarks: Number(e.submission_total),
       percentage: Number(e.submission_percentage),
       passed: Boolean(e.submission_passed),
-      submittedAt: new Date(e.submission_time).toLocaleDateString('ar-EG'),
+      submittedAt: new Date(e.submission_time).toISOString(),
     };
   }
 
@@ -341,7 +353,8 @@ export async function saveExamAnswers(
   let droppedCount = 0;
 
   const entries = Object.entries(rawAnswers || {});
-  const cappedEntries = entries.slice(0, 50);
+  const maxEntries = Math.max(questionRows.length, 200);
+  const cappedEntries = entries.slice(0, maxEntries);
   droppedCount += entries.length - cappedEntries.length;
 
   for (const [qId, optId] of cappedEntries) {

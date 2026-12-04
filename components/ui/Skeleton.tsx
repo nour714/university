@@ -12,8 +12,7 @@ export function Skeleton({ className = '', variant = 'light', ...props }: Skelet
   
   return (
     <div
-      role="status"
-      aria-label="جاري التحميل..."
+      aria-hidden="true"
       className={`rounded-xl ${baseClass} ${className}`}
       {...props}
     />

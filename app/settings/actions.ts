@@ -11,16 +11,18 @@ const SupportTicketSchema = z.object({
   category: z.enum(['technical', 'academic', 'codes', 'inquiry', 'complaint', 'code', 'exam', 'account', 'other']),
   subject: z.string().trim().min(3).max(150),
   message: z.string().trim().min(10, 'تفاصيل التذكرة يجب أن لا تقل عن 10 أحرف').max(2000),
+  priority: z.enum(['low', 'medium', 'normal', 'high', 'urgent']).optional(),
 });
 
 export async function submitSupportTicketAction(
   category: string,
   subject: string,
-  message: string
+  message: string,
+  priority?: string
 ): Promise<{ success: boolean; ticketNo?: string; error?: string }> {
   const student = await requireAuth();
 
-  const parsed = SupportTicketSchema.safeParse({ category, subject, message });
+  const parsed = SupportTicketSchema.safeParse({ category, subject, message, priority });
   if (!parsed.success) {
     return { success: false, error: parsed.error.issues[0]?.message || 'البيانات المدخلة غير صالحة' };
   }
@@ -38,13 +40,17 @@ export async function submitSupportTicketAction(
   if (dbCategory === 'account') dbCategory = 'technical';
   if (dbCategory === 'other') dbCategory = 'inquiry';
 
+  let dbPriority: 'low' | 'medium' | 'high' = 'medium';
+  if (parsed.data.priority === 'low') dbPriority = 'low';
+  else if (parsed.data.priority === 'high' || parsed.data.priority === 'urgent') dbPriority = 'high';
+
   try {
     const [ticket] = await appSql`
       INSERT INTO public.academic_support_tickets (
         student_id, category, subject, message, status, priority
       ) VALUES (
         ${student.accountId}, ${dbCategory}, ${parsed.data.subject},
-        ${parsed.data.message}, 'open', 'medium'
+        ${parsed.data.message}, 'open', ${dbPriority}
       ) RETURNING ticket_no;
     `;
 

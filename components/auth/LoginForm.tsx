@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { 
@@ -24,6 +24,7 @@ import { loginAction, submitPublicSupportTicketAction } from '@/app/auth/actions
 import { AuthCinematicShowcase } from '@/components/auth/AuthCinematicShowcase';
 import { getWhatsAppSupportUrl } from '@/lib/config/support';
 import { normalizeIdentifier } from '@/lib/security/normalizeIdentifier';
+import { clearCachedProfile } from '@/lib/hooks/useStudentProfile';
 
 const ISSUE_TYPES = [
   { id: 'login_issue', label: 'صعوبة في تسجيل الدخول بالرقم القومي', icon: User },
@@ -33,6 +34,28 @@ const ISSUE_TYPES = [
   { id: 'other', label: 'استفسار أو مشكلة أخرى', icon: HelpCircle },
 ];
 
+const TURNSTILE_SITE_KEY = (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || '').trim();
+
+declare global {
+  interface Window {
+    turnstile?: {
+      render: (
+        container: HTMLElement,
+        options: {
+          sitekey: string;
+          callback: (token: string) => void;
+          'expired-callback'?: () => void;
+          'error-callback'?: () => void;
+          theme?: 'light' | 'dark' | 'auto';
+          language?: string;
+        }
+      ) => string;
+      reset: (widgetId?: string) => void;
+      remove?: (widgetId?: string) => void;
+    };
+  }
+}
+
 interface LoginFormProps {
   reason?: string;
 }
@@ -41,7 +64,65 @@ export function LoginForm({ reason: propReason }: LoginFormProps = {}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const reason = propReason || searchParams?.get('reason') || '';
-  const { addNotification } = useNotifications();
+  const { addNotification, resetAll } = useNotifications();
+  const [turnstileToken, setTurnstileToken] = useState<string | undefined>(undefined);
+  const turnstileContainerRef = useRef<HTMLDivElement>(null);
+  const turnstileWidgetIdRef = useRef<string | null>(null);
+
+  // Clear any stale cached student profile / notifications when arriving at /login (CRIT-03)
+  useEffect(() => {
+    clearCachedProfile();
+    resetAll();
+  }, [resetAll]);
+
+  // Mount Cloudflare Turnstile widget automatically when NEXT_PUBLIC_TURNSTILE_SITE_KEY is configured (SEC-03)
+  useEffect(() => {
+    if (!TURNSTILE_SITE_KEY || typeof window === 'undefined') return;
+
+    let cancelled = false;
+    const renderWidget = () => {
+      if (cancelled || !turnstileContainerRef.current || !window.turnstile) return;
+      if (turnstileWidgetIdRef.current) return;
+      turnstileWidgetIdRef.current = window.turnstile.render(turnstileContainerRef.current, {
+        sitekey: TURNSTILE_SITE_KEY,
+        theme: 'light',
+        language: 'ar',
+        callback: (token: string) => setTurnstileToken(token),
+        'expired-callback': () => setTurnstileToken(undefined),
+        'error-callback': () => setTurnstileToken(undefined),
+      });
+    };
+
+    if (window.turnstile) {
+      renderWidget();
+    } else {
+      const existingScript = document.querySelector<HTMLScriptElement>(
+        'script[src^="https://challenges.cloudflare.com/turnstile/v0/api.js"]'
+      );
+      if (existingScript) {
+        existingScript.addEventListener('load', renderWidget, { once: true });
+      } else {
+        const script = document.createElement('script');
+        script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+        script.async = true;
+        script.defer = true;
+        script.addEventListener('load', renderWidget, { once: true });
+        document.head.appendChild(script);
+      }
+    }
+
+    return () => {
+      cancelled = true;
+      if (turnstileWidgetIdRef.current && window.turnstile?.remove) {
+        try {
+          window.turnstile.remove(turnstileWidgetIdRef.current);
+        } catch {
+          // ignore
+        }
+        turnstileWidgetIdRef.current = null;
+      }
+    };
+  }, []);
 
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -136,11 +217,18 @@ export function LoginForm({ reason: propReason }: LoginFormProps = {}) {
     setIsLoading(true);
 
     try {
-      const res = await loginAction({ identifier, password });
+      const res = await loginAction({ identifier, password, turnstileToken });
       if (!res.success) {
         setErrorMessage(res.error);
+        if (turnstileWidgetIdRef.current && window.turnstile?.reset) {
+          window.turnstile.reset(turnstileWidgetIdRef.current);
+          setTurnstileToken(undefined);
+        }
         return;
       }
+
+      clearCachedProfile();
+      resetAll();
 
       if (typeof window !== 'undefined') {
         sessionStorage.setItem('academic_tab_active', '1');
@@ -422,6 +510,12 @@ export function LoginForm({ reason: propReason }: LoginFormProps = {}) {
                   </p>
                 )}
               </div>
+
+              {TURNSTILE_SITE_KEY && (
+                <div className="pt-2 flex justify-center">
+                  <div ref={turnstileContainerRef} />
+                </div>
+              )}
 
               {/* Submit Button */}
               <button

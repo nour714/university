@@ -63,4 +63,32 @@ D) Graph
       correctOptionId: 'opt_b',
     });
   });
+
+  it('preserves semantic answer key when False/خطأ is listed before True/صح (DOC-01)', () => {
+    const sample = `
+1. HTTP is a stateful protocol.
+A) False
+B) True
+Answer: A
+
+2. بايثون لغة برمجة مفسرة.
+أ) خطأ
+ب) صح
+الإجابة: ب
+`;
+
+    const result = parseSolvedExamPdfText(sample);
+    expect(result.warnings).toHaveLength(0);
+    expect(result.questions).toHaveLength(2);
+    // Question 1: A) False was marked correct -> normalized options ['صح', 'خطأ'] -> opt_b ('خطأ')
+    expect(result.questions[0]).toMatchObject({
+      questionType: 'true_false',
+      correctOptionId: 'opt_b',
+    });
+    // Question 2: ب) صح was marked correct -> normalized options ['صح', 'خطأ'] -> opt_a ('صح')
+    expect(result.questions[1]).toMatchObject({
+      questionType: 'true_false',
+      correctOptionId: 'opt_a',
+    });
+  });
 });

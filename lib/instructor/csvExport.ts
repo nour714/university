@@ -40,8 +40,8 @@ export function buildExamResultsCsv(rows: InstructorExamSubmissionRow[]): string
   const lines: string[] = [headers.map((h) => sanitizeCsvCell(h)).join(',')];
 
   for (const row of rows) {
-    const grade = getGradeLabel(row.percentage).label;
-    const statusLabel = row.percentage >= 50 ? 'ناجح' : 'راسب';
+    const grade = getGradeLabel(row.percentage, row.passed).label;
+    const statusLabel = row.passed ? 'ناجح' : 'راسب';
     const submitMode = row.autoSubmitted ? 'تسليم تلقائي' : 'تسليم يدوي';
     const submittedFormatted = new Date(row.submittedAt).toISOString();
 

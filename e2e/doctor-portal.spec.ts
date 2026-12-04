@@ -178,7 +178,7 @@ test.describe('Phase 5 — Instructor Portal (/doctor) E2E & WCAG 2.1 AA Suite',
 
     // Verify student sees the newly published exam on /exams (filtering by its unique title)
     await page.goto('/exams');
-    const searchInput = page.getByPlaceholder('ابحث باسم المادة، كود المقرر، عنوان الاختبار، أو اسم الدكتور...');
+    const searchInput = page.getByPlaceholder('ابحث باسم المادة، كود المقرر، عنوان الاختبار، أو اسم الدكتور...').first();
     await searchInput.fill(examTitle);
     await expect(page.locator('h3:has-text("أساسيات التعلم العميق")')).toHaveCount(1, { timeout: 15000 });
     await expect(page.locator('text=1 سؤال').first()).toBeVisible();

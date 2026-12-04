@@ -36,11 +36,27 @@ export async function GET(request: Request) {
   }
 
   try {
-    const summary = await finalizeExpiredSessions(200);
+    const batchSize = 200;
+    const maxBatches = 5;
+    let attempted = 0;
+    let finalizedCount = 0;
+    let failedCount = 0;
+
+    for (let batch = 0; batch < maxBatches; batch++) {
+      const summary = await finalizeExpiredSessions(batchSize);
+      attempted += summary.attempted;
+      finalizedCount += summary.finalizedCount;
+      failedCount += summary.failedCount;
+      if (summary.attempted < batchSize) {
+        break;
+      }
+    }
 
     return NextResponse.json({
       success: true,
-      ...summary,
+      attempted,
+      finalizedCount,
+      failedCount,
       timestamp: new Date().toISOString(),
     });
   } catch (err) {

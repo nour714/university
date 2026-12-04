@@ -241,6 +241,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   }, [addNotification]);
 
   const resetAll = useCallback(() => {
+    isLoadedRef.current = false;
     setNotifications([]);
     setToast(null);
   }, []);

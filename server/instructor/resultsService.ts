@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { instructorSql } from '@/lib/db/instructor.server';
 import { AppError } from '@/lib/errors';
 import { assertInstructorOwnsCourse } from '@/server/instructor/service';
+import { finalizeExpiredSessionsForExam } from '@/server/exams/finalize';
 import {
   HardestQuestionStat,
   InstructorAttemptReviewQuestion,
@@ -54,6 +55,9 @@ export async function getInstructorExamResults(
   }
 
   await assertInstructorOwnsCourse(instructorId, exam.course_id);
+
+  // Lazily finalize expired unsubmitted sessions for this exam before aggregating results (DB-02)
+  await finalizeExpiredSessionsForExam(examId);
 
   const [[enrolledRow], subRows, questionRows] = await Promise.all([
     instructorSql`
@@ -115,7 +119,7 @@ export async function getInstructorExamResults(
     const scores = submissions.map((s) => s.score);
     const totalScore = scores.reduce((acc, v) => acc + v, 0);
     const totalPct = submissions.reduce((acc, s) => acc + s.percentage, 0);
-    const passedCount = submissions.filter((s) => s.percentage >= 50).length;
+    const passedCount = submissions.filter((s) => s.passed).length;
 
     averageScore = Number((totalScore / submittedCount).toFixed(2));
     averagePercentage = Number((totalPct / submittedCount).toFixed(2));
@@ -334,7 +338,7 @@ export async function grantStudentExamRetake(
       throw new AppError('not_found', 'الامتحان غير موجود.', 404);
     }
 
-    await assertInstructorOwnsCourse(instructorId, exam.course_id);
+    await assertInstructorOwnsCourse(instructorId, exam.course_id, tx);
 
     const [sub] = await tx`
       DELETE FROM public.academic_exam_submissions

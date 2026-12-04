@@ -10,7 +10,7 @@ export default defineConfig({
     fileParallelism: false,
     maxConcurrency: 1,
     setupFiles: ['./test/setupEnv.ts'],
-    include: ['test/**/*.test.ts'],
+    include: ['test/**/*.test.ts', 'lib/**/*.test.ts'],
   },
   resolve: {
     alias: {

@@ -1,14 +1,17 @@
 'use client';
 
 import { useEffect } from 'react';
+import './globals.css';
 import { logger } from '@/lib/log';
 
 export default function GlobalError({
   error,
   reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  reset?: () => void;
+  retry?: () => void;
 }) {
   useEffect(() => {
     logger.error('Critical root layout error caught by global-error boundary:', error, {
@@ -76,7 +79,7 @@ export default function GlobalError({
             <div className="w-full flex flex-col sm:flex-row gap-3">
               <button
                 type="button"
-                onClick={() => reset()}
+                onClick={() => (retry ?? reset)?.()}
                 className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-bold text-xs sm:text-sm shadow-md shadow-blue-500/20 transition-all cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
               >
                 <span>إعادة المحاولة</span>

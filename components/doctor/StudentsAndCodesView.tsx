@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import {
   Users,
@@ -41,6 +42,7 @@ export function StudentsAndCodesView({
 }: StudentsAndCodesViewProps) {
   const router = useRouter();
   const [selectedCourseId, setSelectedCourseId] = useState<string>(courses[0]?.id || '');
+  const [batchCourseId, setBatchCourseId] = useState<string>(courses[0]?.id || '');
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<'students' | 'codes'>('codes');
 
@@ -49,7 +51,17 @@ export function StudentsAndCodesView({
   const [generating, setGenerating] = useState(false);
   const [generatedBatch, setGeneratedBatch] = useState<GeneratedCourseCodeItem[] | null>(null);
   const [revokingId, setRevokingId] = useState<string | null>(null);
+  const [revokeTarget, setRevokeTarget] = useState<InstructorCourseCodeTrackingRow | null>(null);
   const [banner, setBanner] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  useEffect(() => {
+    if (!revokeTarget) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !revokingId) setRevokeTarget(null);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [revokeTarget, revokingId]);
 
   const filteredStudents = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -71,7 +83,8 @@ export function StudentsAndCodesView({
   const handleGenerateBatch = async (e: React.FormEvent) => {
     e.preventDefault();
     setBanner(null);
-    if (!selectedCourseId) {
+    const targetCourseId = batchCourseId || selectedCourseId || courses[0]?.id || '';
+    if (!targetCourseId) {
       setBanner({ type: 'error', text: 'يرجى اختيار المقرر أولاً.' });
       return;
     }
@@ -84,7 +97,7 @@ export function StudentsAndCodesView({
     setGenerating(true);
     try {
       const res = await generateCodesBatchAction({
-        courseId: selectedCourseId,
+        courseId: targetCourseId,
         count: countNum,
       });
 
@@ -96,7 +109,7 @@ export function StudentsAndCodesView({
       setGeneratedBatch(res.codes);
       const newTrackingRows: InstructorCourseCodeTrackingRow[] = res.codes.map((item) => ({
         id: item.id,
-        courseId: selectedCourseId,
+        courseId: targetCourseId,
         courseCode: item.courseCode,
         maskedCode: item.maskedCode,
         receiptNumber: item.receiptNumber,
@@ -113,6 +126,8 @@ export function StudentsAndCodesView({
         text: `تم توليد ${res.codes.length} كود وصول بنجاح. احفظ ملف CSV الآن لأن الأكواد النصية تظهر مرة واحدة فقط.`,
       });
       router.refresh();
+    } catch {
+      setBanner({ type: 'error', text: 'حدث خطأ في الاتصال بالخادم أثناء توليد الأكواد.' });
     } finally {
       setGenerating(false);
     }
@@ -133,7 +148,7 @@ export function StudentsAndCodesView({
     a.href = url;
     a.download = `generated-codes-${generatedBatch[0].courseCode}.csv`;
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const handleRevokeCode = async (row: InstructorCourseCodeTrackingRow) => {
@@ -147,7 +162,10 @@ export function StudentsAndCodesView({
       }
       setCodes((prev) => prev.filter((c) => c.id !== row.id));
       setBanner({ type: 'success', text: `تم إلغاء الكود ${row.maskedCode} بنجاح.` });
+      setRevokeTarget(null);
       router.refresh();
+    } catch {
+      setBanner({ type: 'error', text: 'حدث خطأ في الاتصال بالخادم أثناء إلغاء الكود.' });
     } finally {
       setRevokingId(null);
     }
@@ -216,7 +234,10 @@ export function StudentsAndCodesView({
           <CustomSelect
             id="courseFilterSelect"
             value={selectedCourseId}
-            onChange={setSelectedCourseId}
+            onChange={(val) => {
+              setSelectedCourseId(val);
+              if (val) setBatchCourseId(val);
+            }}
             options={[
               { value: '', label: `كافة المقررات المسندة (${courses.length})` },
               ...courses.map((c) => ({
@@ -297,8 +318,8 @@ export function StudentsAndCodesView({
                 </label>
                 <CustomSelect
                   id="batchCourse"
-                  value={selectedCourseId || courses[0]?.id || ''}
-                  onChange={setSelectedCourseId}
+                  value={batchCourseId || courses[0]?.id || ''}
+                  onChange={setBatchCourseId}
                   options={courses.map((c) => ({
                     value: c.id,
                     label: c.title,
@@ -429,7 +450,7 @@ export function StudentsAndCodesView({
                           {!row.isRedeemed ? (
                             <button
                               type="button"
-                              onClick={() => handleRevokeCode(row)}
+                              onClick={() => setRevokeTarget(row)}
                               disabled={revokingId === row.id}
                               className="min-h-[44px] px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
                             >
@@ -508,6 +529,69 @@ export function StudentsAndCodesView({
             </div>
           )}
         </div>
+      )}
+
+      {/* REVOKE CODE CONFIRMATION MODAL (Portaled to document.body) */}
+      {revokeTarget && typeof document !== 'undefined' && createPortal(
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="revokeCodeModalTitle"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-fadeIn"
+        >
+          <div
+            className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200/90 space-y-4 animate-slideIn"
+            dir="rtl"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2 id="revokeCodeModalTitle" className="text-lg font-extrabold text-slate-900">
+                تأكيد إلغاء كود الوصول
+              </h2>
+              <button
+                type="button"
+                disabled={Boolean(revokingId)}
+                onClick={() => setRevokeTarget(null)}
+                className="min-w-[44px] min-h-[44px] rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center cursor-pointer disabled:opacity-50"
+                aria-label="إغلاق نافذة التأكيد"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+              هل أنت متأكد من إلغاء الكود{' '}
+              <span className="font-mono font-bold text-slate-900" dir="ltr">
+                {revokeTarget.maskedCode}
+              </span>{' '}
+              الخاص بمقرر <strong>{revokeTarget.courseCode}</strong>؟ لن يتمكن أي طالب من استخدامه بعد الإلغاء.
+            </p>
+
+            <div className="flex items-center gap-2.5 pt-1">
+              <button
+                type="button"
+                disabled={Boolean(revokingId)}
+                onClick={() => handleRevokeCode(revokeTarget)}
+                className="flex-1 min-h-[44px] rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+              >
+                {revokingId === revokeTarget.id ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Trash2 className="w-4 h-4" />
+                )}
+                <span>تأكيد الإلغاء</span>
+              </button>
+              <button
+                type="button"
+                disabled={Boolean(revokingId)}
+                onClick={() => setRevokeTarget(null)}
+                className="px-4 min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer disabled:opacity-50"
+              >
+                تراجع
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
       )}
     </div>
   );

@@ -311,8 +311,9 @@ export function parseSolvedExamPdfText(rawText: string): PdfExamParseResult {
 
     let options = rq.options;
     let questionType: 'mcq' | 'true_false' = 'mcq';
+    let correctIndex = rq.correctIndex;
 
-    // Detect True/False questions
+    // Detect True/False questions and preserve semantic truth value regardless of option order (DOC-01)
     if (
       options.length === 2 &&
       options.every((o) =>
@@ -320,6 +321,14 @@ export function parseSolvedExamPdfText(rawText: string): PdfExamParseResult {
       )
     ) {
       questionType = 'true_false';
+      if (correctIndex === 0 || correctIndex === 1) {
+        const chosenText = options[correctIndex].trim();
+        if (/^(?:true|t|صح|صواب)$/i.test(chosenText)) {
+          correctIndex = 0;
+        } else if (/^(?:false|f|خطأ|خطا|خاطئ)$/i.test(chosenText)) {
+          correctIndex = 1;
+        }
+      }
       options = ['صح', 'خطأ'];
     } else if (options.length === 0 && rq.isTrueFalseHint) {
       questionType = 'true_false';
@@ -333,7 +342,6 @@ export function parseSolvedExamPdfText(rawText: string): PdfExamParseResult {
 
     options = options.slice(0, 6);
 
-    let correctIndex = rq.correctIndex;
     if (correctIndex < 0 || correctIndex >= options.length) {
       correctIndex = 0;
       warnings.push(
@@ -358,7 +366,15 @@ export function parseSolvedExamPdfText(rawText: string): PdfExamParseResult {
 
     const validated = ImportedQuestionNormalizedSchema.safeParse(candidate);
     if (validated.success) {
+      if (questions.length >= 100) {
+        warnings.push('تم بلوغ الحد الأقصى المسموح به للاستيراد (100 سؤال) وتجاهل الأسئلة الزائدة.');
+        break;
+      }
       questions.push(validated.data);
+    } else {
+      warnings.push(
+        `تم استبعاد السؤال رقم ${i + 1} لعدم استيفائه شروط الصياغة المطلوبة (${validated.error.issues[0]?.message || 'بيانات غير مكتملة'}).`
+      );
     }
   }
 

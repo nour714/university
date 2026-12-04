@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useMemo, useRef } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -171,6 +172,19 @@ export function ExamBuilderForm({ courses, initialExam }: ExamBuilderFormProps) 
   );
 
   const [submitting, setSubmitting] = useState(false);
+  const [confirmDestructiveAction, setConfirmDestructiveAction] = useState<'cancel' | 'delete' | null>(null);
+
+  useEffect(() => {
+    if (!isImportOpen && !confirmDestructiveAction) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !submitting) {
+        if (confirmDestructiveAction) setConfirmDestructiveAction(null);
+        else if (isImportOpen) setIsImportOpen(false);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [isImportOpen, confirmDestructiveAction, submitting]);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(
     null
   );
@@ -228,6 +242,14 @@ export function ExamBuilderForm({ courses, initialExam }: ExamBuilderFormProps) 
 
   const handleSave = async (targetStatus: 'draft' | 'published') => {
     setFeedback(null);
+    const parsedStart = new Date(startDate);
+    const parsedEnd = new Date(endDate);
+    if (Number.isNaN(parsedStart.getTime()) || Number.isNaN(parsedEnd.getTime())) {
+      setIsBasicInfoOpen(true);
+      setFeedback({ type: 'error', text: 'يرجى تحديد تاريخ بداية ونهاية صالحين للامتحان.' });
+      return;
+    }
+
     setSubmitting(true);
     try {
       const payload = {
@@ -237,8 +259,8 @@ export function ExamBuilderForm({ courses, initialExam }: ExamBuilderFormProps) 
         type,
         durationMinutes: Number(durationMinutes),
         passingMarks: passingMarks.trim() ? Number(passingMarks) : undefined,
-        startDate: new Date(startDate).toISOString(),
-        endDate: new Date(endDate).toISOString(),
+        startDate: parsedStart.toISOString(),
+        endDate: parsedEnd.toISOString(),
         status: targetStatus,
         questions: questions.map((q) => ({
           questionType: q.questionType,
@@ -278,6 +300,8 @@ export function ExamBuilderForm({ courses, initialExam }: ExamBuilderFormProps) 
         router.push('/doctor/exams');
         router.refresh();
       }
+    } catch {
+      setFeedback({ type: 'error', text: 'حدث خطأ في الاتصال بالخادم أثناء حفظ الامتحان.' });
     } finally {
       setSubmitting(false);
     }
@@ -286,11 +310,16 @@ export function ExamBuilderForm({ courses, initialExam }: ExamBuilderFormProps) 
   const handleExtendEndDate = async () => {
     if (!initialExam) return;
     setFeedback(null);
+    const parsedExtend = new Date(extendEndInput);
+    if (Number.isNaN(parsedExtend.getTime())) {
+      setFeedback({ type: 'error', text: 'يرجى تحديد تاريخ تمديد صالح.' });
+      return;
+    }
     setSubmitting(true);
     try {
       const res = await extendExamEndDateAction(
         initialExam.id,
-        new Date(extendEndInput).toISOString()
+        parsedExtend.toISOString()
       );
       if (!res.success) {
         setFeedback({ type: 'error', text: res.error || 'تعذر تمديد موعد الإغلاق.' });
@@ -298,6 +327,8 @@ export function ExamBuilderForm({ courses, initialExam }: ExamBuilderFormProps) 
       }
       setFeedback({ type: 'success', text: 'تم تمديد موعد إغلاق الامتحان بنجاح.' });
       router.refresh();
+    } catch {
+      setFeedback({ type: 'error', text: 'حدث خطأ في الاتصال بالخادم أثناء تمديد الموعد.' });
     } finally {
       setSubmitting(false);
     }
@@ -313,8 +344,11 @@ export function ExamBuilderForm({ courses, initialExam }: ExamBuilderFormProps) 
         setFeedback({ type: 'error', text: res.error || 'تعذر إلغاء الامتحان.' });
         return;
       }
+      setConfirmDestructiveAction(null);
       setFeedback({ type: 'success', text: 'تم إلغاء الامتحان بنجاح.' });
       router.refresh();
+    } catch {
+      setFeedback({ type: 'error', text: 'حدث خطأ في الاتصال بالخادم أثناء إلغاء الامتحان.' });
     } finally {
       setSubmitting(false);
     }
@@ -330,8 +364,11 @@ export function ExamBuilderForm({ courses, initialExam }: ExamBuilderFormProps) 
         setFeedback({ type: 'error', text: res.error || 'تعذر حذف الامتحان.' });
         return;
       }
+      setConfirmDestructiveAction(null);
       router.push('/doctor/exams');
       router.refresh();
+    } catch {
+      setFeedback({ type: 'error', text: 'حدث خطأ في الاتصال بالخادم أثناء حذف الامتحان.' });
     } finally {
       setSubmitting(false);
     }
@@ -528,7 +565,7 @@ export function ExamBuilderForm({ courses, initialExam }: ExamBuilderFormProps) 
 
               <button
                 type="button"
-                onClick={handleCancelExam}
+                onClick={() => setConfirmDestructiveAction('cancel')}
                 disabled={submitting}
                 className="min-h-[44px] px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
               >
@@ -822,13 +859,13 @@ export function ExamBuilderForm({ courses, initialExam }: ExamBuilderFormProps) 
                   accept="application/pdf,.pdf"
                   disabled={pdfParsing}
                   onChange={(e) => handlePdfUpload(e.target.files?.[0])}
-                  className="hidden"
+                  className="sr-only peer"
                   id="examPdfUploadInput"
                 />
 
                 <label
                   htmlFor="examPdfUploadInput"
-                  className={`relative rounded-xl border-2 border-dashed px-4 py-5 text-center transition-all flex flex-col items-center justify-center gap-2 cursor-pointer ${
+                  className={`relative rounded-xl border-2 border-dashed px-4 py-5 text-center transition-all flex flex-col items-center justify-center gap-2 cursor-pointer peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500 peer-focus-visible:ring-offset-2 ${
                     pdfParsing
                       ? 'border-blue-300 bg-blue-50/50 pointer-events-none'
                       : isPdfDragging
@@ -1241,7 +1278,7 @@ export function ExamBuilderForm({ courses, initialExam }: ExamBuilderFormProps) 
             <button
               type="button"
               disabled={submitting}
-              onClick={handleDeleteExam}
+              onClick={() => setConfirmDestructiveAction('delete')}
               className="min-h-[44px] px-4 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer ms-auto disabled:opacity-60"
             >
               <Trash2 className="w-4 h-4" />
@@ -1251,15 +1288,67 @@ export function ExamBuilderForm({ courses, initialExam }: ExamBuilderFormProps) 
         </div>
       )}
 
-      {/* Bulk JSON/CSV Import Modal */}
-      {isImportOpen && (
+      {/* Destructive Action Confirmation Modal (Portaled to document.body) */}
+      {confirmDestructiveAction && typeof document !== 'undefined' && createPortal(
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="confirmExamDestructiveTitle"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-fadeIn"
+        >
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200/90 space-y-4 animate-slideIn" dir="rtl">
+            <div className="flex items-center justify-between gap-2">
+              <h2 id="confirmExamDestructiveTitle" className="text-lg font-extrabold text-slate-900">
+                {confirmDestructiveAction === 'cancel' ? 'تأكيد إلغاء الامتحان' : 'تأكيد حذف الامتحان'}
+              </h2>
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => setConfirmDestructiveAction(null)}
+                className="min-w-[44px] min-h-[44px] rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center cursor-pointer disabled:opacity-50"
+                aria-label="إغلاق نافذة التأكيد"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+              {confirmDestructiveAction === 'cancel'
+                ? 'هل أنت متأكد من إلغاء هذا الامتحان؟ هذا الإجراء دائم ولا يمكن التراجع عنه.'
+                : 'هل أنت متأكد من حذف هذا الامتحان وجميع أسئلته نهائياً؟ لا يمكن استرجاعه بعد الحذف.'}
+            </p>
+            <div className="flex items-center gap-2.5 pt-1">
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={confirmDestructiveAction === 'cancel' ? handleCancelExam : handleDeleteExam}
+                className="flex-1 min-h-[44px] rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+              >
+                {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                <span>{confirmDestructiveAction === 'cancel' ? 'تأكيد الإلغاء' : 'تأكيد الحذف النهائي'}</span>
+              </button>
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={() => setConfirmDestructiveAction(null)}
+                className="px-4 min-h-[44px] rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer disabled:opacity-50"
+              >
+                تراجع
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* Bulk JSON/CSV Import Modal (Portaled to document.body to bypass .animate-fadeIn transform stacking) */}
+      {isImportOpen && typeof document !== 'undefined' && createPortal(
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby="bulkImportTitle"
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-fadeIn"
         >
-          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200/90 max-h-[90vh] overflow-y-auto space-y-4 animate-slideIn">
+          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200/90 max-h-[90vh] overflow-y-auto space-y-4 animate-slideIn" dir="rtl">
             <div className="flex items-center justify-between gap-2">
               <h2 id="bulkImportTitle" className="text-lg font-extrabold text-slate-900">
                 الاستيراد السريع لبنك الأسئلة (JSON / CSV)
@@ -1387,7 +1476,8 @@ export function ExamBuilderForm({ courses, initialExam }: ExamBuilderFormProps) 
               )}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

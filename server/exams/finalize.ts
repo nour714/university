@@ -84,25 +84,28 @@ export async function finalizeExpiredSessions(limit = 200): Promise<FinalizeSumm
 }
 
 /**
- * Lazy finalization helper: auto-grades a student's session if time has expired and it remains unsubmitted.
+ * Lazy finalization helper: auto-grades a student's session if time has expired past the
+ * 15-second submission grace window and it remains unsubmitted (DB-02).
  */
 export async function finalizeSessionIfExpired(
   studentAccountId: string,
   examId: string
 ): Promise<GradeResult | null> {
   const [session] = await graderSql`
-    SELECT id, submitted, end_at, now() AS db_now
+    SELECT id, submitted, end_at, finalize_attempts, now() AS db_now
     FROM public.academic_exam_sessions
     WHERE student_id = ${studentAccountId} AND exam_id = ${examId}
   `;
 
   if (!session) return null;
   if (session.submitted) return null;
+  if (Number(session.finalize_attempts || 0) >= 5) return null;
 
   const dbNow = new Date(session.db_now).getTime();
   const endAt = new Date(session.end_at).getTime();
 
-  if (dbNow > endAt) {
+  // Wait 15s past end_at so lazy finalization never races with submitAndGradeExam's 10s network grace window
+  if (dbNow > endAt + 15_000) {
     try {
       return await submitAndGradeExam(examId, studentAccountId, undefined, true);
     } catch (err) {
@@ -112,4 +115,75 @@ export async function finalizeSessionIfExpired(
   }
 
   return null;
+}
+
+/**
+ * Lazily finalizes all expired unsubmitted sessions for a specific student (DB-02).
+ */
+export async function finalizeExpiredSessionsForStudent(
+  studentAccountId: string,
+  limit = 20
+): Promise<number> {
+  try {
+    const expiredSessions = await graderSql`
+      SELECT id, exam_id
+      FROM public.academic_exam_sessions
+      WHERE student_id = ${studentAccountId}
+        AND submitted = false
+        AND now() > end_at + interval '15 seconds'
+        AND finalize_attempts < 5
+      ORDER BY end_at ASC
+      LIMIT ${limit}
+    `;
+
+    let finalized = 0;
+    for (const s of expiredSessions) {
+      try {
+        await submitAndGradeExam(s.exam_id, studentAccountId, undefined, true);
+        finalized++;
+      } catch (err) {
+        logger.error(`Lazy student finalization failed for session ${s.id}:`, err);
+      }
+    }
+    return finalized;
+  } catch (err) {
+    logger.error('finalizeExpiredSessionsForStudent failed:', err);
+    return 0;
+  }
+}
+
+/**
+ * Lazily finalizes expired unsubmitted sessions for a specific exam when an instructor
+ * inspects results (DB-02).
+ */
+export async function finalizeExpiredSessionsForExam(
+  examId: string,
+  limit = 100
+): Promise<number> {
+  try {
+    const expiredSessions = await graderSql`
+      SELECT id, student_id
+      FROM public.academic_exam_sessions
+      WHERE exam_id = ${examId}
+        AND submitted = false
+        AND now() > end_at + interval '15 seconds'
+        AND finalize_attempts < 5
+      ORDER BY end_at ASC
+      LIMIT ${limit}
+    `;
+
+    let finalized = 0;
+    for (const s of expiredSessions) {
+      try {
+        await submitAndGradeExam(examId, s.student_id, undefined, true);
+        finalized++;
+      } catch (err) {
+        logger.error(`Lazy exam finalization failed for session ${s.id}:`, err);
+      }
+    }
+    return finalized;
+  } catch (err) {
+    logger.error('finalizeExpiredSessionsForExam failed:', err);
+    return 0;
+  }
 }

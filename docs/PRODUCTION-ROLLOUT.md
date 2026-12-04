@@ -9,8 +9,9 @@ This runbook outlines the required step-by-step procedures for deploying the pro
 - **Platform Architecture:** Next.js 16 (App Router) on Vercel connected to PostgreSQL hosted on Supabase (used strictly as a Postgres database).
 - **Database Roles:**
   - `postgres` (or supabase admin): Owner role used exclusively for applying migrations.
-  - `academic_app`: Application role used by all standard routes and Server Actions (`rolbypassrls = false`).
+  - `academic_app`: Application role used by student routes and standard Server Actions (`rolbypassrls = false`).
   - `academic_grader`: Specialist role used exclusively by automated exam submission and grading (`server/exams/submit.ts`, `server/exams/finalize.ts`).
+  - `academic_instructor`: Least-privilege role used exclusively by the Instructor/Doctor portal (`/doctor/**`, `/api/doctor/**`, `server/instructor/**`).
 - **Safety Rule:** Never run migrations or code directly without completing the pre-requisite backup and preflight verification steps.
 
 ---
@@ -36,26 +37,28 @@ Why current builds failed: `lib/env.ts` enforces strict Zod schema validation at
    - `CRON_SECRET`: 32-character random hex string (`openssl rand -hex 16`).
    - `DATABASE_URL_APP`: Connection string using `academic_app` role with port 6543 (transaction pooler) or 5432.
    - `DATABASE_URL_GRADER`: Connection string using `academic_grader` role.
+   - `INSTRUCTOR_DATABASE_URL`: Connection string using `academic_instructor` role.
    - `DATABASE_URL_OWNER`: (For migration scripts only, do NOT expose to application runtime).
    - `DB_SSL`: `require`
    - `DB_POOL_MAX`: `3`
+   - `TURNSTILE_SECRET_KEY` + `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (or `TURNSTILE_DISABLED="true"` if Turnstile is intentionally disabled).
 
 ### Step 3: Inspect Migration Status
-Run the migration status check to view pending migrations on Supabase:
+Run the migration status check to view pending migrations on Supabase (remote DB commands require `ALLOW_REMOTE_DB=1 DB_SSL=require`):
 ```bash
-DATABASE_URL_OWNER="postgres://postgres:[PASSWORD]@[HOST]:5432/postgres" npx tsx scripts/migrate.ts --status
+ALLOW_REMOTE_DB=1 DB_SSL=require DATABASE_URL_OWNER="postgres://postgres:[PASSWORD]@[HOST]:5432/postgres?sslmode=require" npx tsx scripts/migrate.ts --status
 ```
 Expected output:
-- Shows which migrations (000, 001, 002, 002a, 003, 004, 005) are applied vs pending.
+- Shows which migrations (`000` through `013`) are applied vs pending.
 
 ### Step 4: Apply Migrations
 If the database schema already has tables created previously, use `--baseline 001` so that `001_initial_schema.sql` is marked as applied without re-running existing table creation:
 ```bash
 # If database tables already exist from previous manual setup:
-DATABASE_URL_OWNER="postgres://postgres:[PASSWORD]@[HOST]:5432/postgres" npx tsx scripts/migrate.ts --baseline 001_initial_schema.sql
+ALLOW_REMOTE_DB=1 DB_SSL=require DATABASE_URL_OWNER="postgres://postgres:[PASSWORD]@[HOST]:5432/postgres?sslmode=require" npx tsx scripts/migrate.ts --baseline 001_initial_schema.sql
 
-# Then apply all remaining migrations (002, 002a, 003, 004, 005):
-DATABASE_URL_OWNER="postgres://postgres:[PASSWORD]@[HOST]:5432/postgres" npx tsx scripts/migrate.ts
+# Then apply all remaining migrations (002 through 013):
+ALLOW_REMOTE_DB=1 DB_SSL=require DATABASE_URL_OWNER="postgres://postgres:[PASSWORD]@[HOST]:5432/postgres?sslmode=require" npx tsx scripts/migrate.ts
 ```
 
 What these migrations do:
@@ -65,11 +68,14 @@ What these migrations do:
 - `003_hardening.sql`: Triggers and checks for exam answer keys and options.
 - `004_jsonb_type_constraints.sql`: Adds CHECK constraints (`jsonb_typeof = 'object'`) with `NOT VALID` then `VALIDATE CONSTRAINT` (zero downtime).
 - `005_least_privilege_fixups.sql`: Revokes SELECT on `audit_log` from `academic_app`; revokes INSERT/UPDATE on `exam_keys` from `academic_grader`.
+- `006`–`010`: Nullable GPA, bundle redeemable codes & target levels, course level fixes, public support tickets.
+- `011_instructor_portal_schema.sql` & `012_course_contents_management.sql`: Creates `academic_instructor` role, `instructor_courses` mapping, exam lifecycle columns, and course content management columns/grants.
+- `013_security_rls_and_score_hardening.sql`: Expands `score`/`percentage` numeric precision (`NUMERIC(8,2)`/`NUMERIC(6,2)`), drops leftover `001` `FOR ALL` policies, and tightens least-privilege grants on `academic_profiles`, `audit_log`, and `rate_limits`.
 
 ### Step 5: Run Production Preflight Verification
 Verify that all database constraints, role permissions, and JSONB formats are 100% compliant:
 ```bash
-DATABASE_URL_OWNER="postgres://postgres:[PASSWORD]@[HOST]:5432/postgres" npx tsx scripts/preflight.ts
+ALLOW_REMOTE_DB=1 DB_SSL=require DATABASE_URL_OWNER="postgres://postgres:[PASSWORD]@[HOST]:5432/postgres?sslmode=require" npx tsx scripts/preflight.ts
 ```
 Expected output:
 - `Status: PASSED (READY FOR DEPLOYMENT)` with 0 failures and 0 double-encoded rows.
@@ -81,8 +87,8 @@ Expected output:
    ```
 2. Monitor Vercel build output:
    - TypeScript verification passes.
-   - 19 static pages prerender cleanly with zero DB calls during build.
-   - Server Actions manifest registers exactly 12 validated actions.
+   - All App Router routes compile cleanly with zero DB calls during build.
+   - All student and instructor Server Actions register cleanly.
 
 ### Step 7: Verify Live Production Health
 Once deployed, check the monitoring health route:
@@ -93,9 +99,10 @@ Expected response:
 ```json
 HTTP/2 200
 {
+  "status": "ok",
   "ok": true,
   "timestamp": "2026-11-10T22:45:00.000Z",
-  "commit": "abcdef1"
+  "commit": "production"
 }
 ```
 

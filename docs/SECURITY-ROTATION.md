@@ -10,17 +10,19 @@
 ## Manual Owner Checklist
 
 ### 1. Rotate Database Passwords for Roles Immediately
-The passwords for `academic_app` and `academic_grader` were committed in public scripts. Connect to your database as `postgres` (or supabase admin) and rotate credentials immediately:
+The passwords for `academic_app`, `academic_grader`, and `academic_instructor` must be rotated if ever exposed. Connect to your database as `postgres` (or supabase admin) and rotate credentials immediately:
 
 ```sql
--- Generate two distinct, cryptographically secure 64-character passwords:
+-- Generate three distinct, cryptographically secure 64-character passwords:
 ALTER ROLE academic_app WITH PASSWORD '<NEW_STRONG_APP_PASSWORD_64_CHARS>';
 ALTER ROLE academic_grader WITH PASSWORD '<NEW_STRONG_GRADER_PASSWORD_64_CHARS>';
+ALTER ROLE academic_instructor WITH PASSWORD '<NEW_STRONG_INSTRUCTOR_PASSWORD_64_CHARS>';
 ```
 
 Update your connection strings in the Vercel/Hosting Environment Variables accordingly:
 - `DATABASE_URL_APP`
 - `DATABASE_URL_GRADER`
+- `INSTRUCTOR_DATABASE_URL`
 
 ---
 
@@ -39,7 +41,7 @@ Because `CODE_PEPPER` was exposed in repository commits:
 ---
 
 ### 3. Disable / Reset the Demo Student Account on Production
-The demo student credentials (`20230814` / `Student@2026`) were publicly exposed.
+The demo student credentials (Academic ID `20230814`, National ID `20230814000000`) must be disabled or rotated in production.
 Connect to the database as admin or use the reset script:
 
 ```sql
@@ -47,17 +49,17 @@ Connect to the database as admin or use the reset script:
 UPDATE public.academic_accounts 
    SET is_active = false, 
        locked_until = '2099-01-01 00:00:00+00' 
- WHERE national_id = '20230814';
+ WHERE national_id = '20230814000000';
 
 -- Option B: Force an immediate password change with a new random secret:
--- Run: ADMIN_NEW_PASSWORD="<new-random-pass>" npx tsx scripts/admin-reset-password.ts 20230814
+-- Run: ALLOW_REMOTE_DB=1 DB_SSL=require ADMIN_NEW_PASSWORD="<new-random-pass>" npx tsx scripts/admin-reset-password.ts 20230814000000
 ```
 
 Revoke any active sessions for the demo account:
 ```sql
 UPDATE public.academic_sessions
    SET revoked_at = now()
- WHERE account_id = (SELECT id FROM public.academic_accounts WHERE national_id = '20230814');
+ WHERE account_id = (SELECT id FROM public.academic_accounts WHERE national_id = '20230814000000');
 ```
 
 ---
@@ -104,12 +106,13 @@ This application connects directly via PostgreSQL protocol (`postgres.js`). The 
 Ensure the following variables are configured in the Vercel Project Settings:
 - `DATABASE_URL_APP`: New password with `sslmode=require`
 - `DATABASE_URL_GRADER`: New password with `sslmode=require`
+- `INSTRUCTOR_DATABASE_URL`: New password with `sslmode=require`
 - `CODE_PEPPER`: New 64-character hex string
 - `APP_SECRET`: Cryptographically random 64-character hex string (for IP/identifier rate limiting HMAC)
 - `CRON_SECRET`: Cryptographically random 64-character hex string
 - `DB_SSL`: `require`
 - `DB_POOL_MAX`: `2` (serverless pooler limit)
 - `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`: Valid Cloudflare credentials
-- `TURNSTILE_SECRET_KEY`: Cloudflare Turnstile server secret (optional)
-- `NEXT_PUBLIC_TURNSTILE_SITE_KEY`: Cloudflare Turnstile public key (optional)
+- `TURNSTILE_SECRET_KEY`: Cloudflare Turnstile server secret (or set `TURNSTILE_DISABLED="true"` explicitly if Turnstile is not used)
+- `NEXT_PUBLIC_TURNSTILE_SITE_KEY`: Cloudflare Turnstile public key (required when `TURNSTILE_SECRET_KEY` is set)
 - `ALLOWED_ORIGINS`: Your production domain (e.g. `https://your-domain.edu.eg`)

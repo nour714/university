@@ -31,7 +31,6 @@ import { normalizeIdentifier, maskIdentifier } from '@/lib/security/normalizeIde
 import { isCommonPassword } from '@/lib/security/commonPasswords';
 import { verifyTurnstileToken } from '@/server/security/turnstile';
 import { extractClientIp } from '@/server/security/clientIp';
-import { env } from '@/lib/env';
 import { logger } from '@/lib/log';
 import { LoginSchema, GENERIC_LOGIN_ERROR } from '@/lib/schemas';
 
@@ -71,11 +70,20 @@ export async function loginAction(input: unknown): Promise<LoginActionResult> {
       return { success: false, error: GENERIC_LOGIN_ERROR };
     }
 
+    // (a2) Atomic pre-verification burst gate (prevents TOCTOU parallel burst bypass during Argon2id)
+    const atomicBurst = await checkRateLimit(`${normId}:${clientIp}`, 'login', 5, 600);
+    if (!atomicBurst.allowed) {
+      await verifyDummyPassword(password);
+      await appSql`SELECT 1`;
+      await recordFailedAttempt(clientIp, 'login_fail_ip', 600);
+      return { success: false, error: GENERIC_LOGIN_ERROR };
+    }
+
     // (b) Account-wide defense against distributed credential stuffing:
-    // If >= 10 failed attempts occur from ANY IP within 10 min, require Turnstile captcha token.
-    // If Turnstile is not configured in env, fall back to per-(identifier + IP) limiter only.
+    // If >= 10 failed attempts occur from ANY IP within 10 min, always invoke Turnstile verification
+    // (which enforces fail-closed policy in production unless TURNSTILE_DISABLED === 'true').
     const idFailures = await getRateLimitCount(normId, 'login_fail_id', 600);
-    if (idFailures >= 10 && env.TURNSTILE_SECRET_KEY) {
+    if (idFailures >= 10) {
       const captchaValid = await verifyTurnstileToken(turnstileToken, clientIp);
       if (!captchaValid) {
         await verifyDummyPassword(password);
@@ -138,6 +146,7 @@ export async function loginAction(input: unknown): Promise<LoginActionResult> {
     }
 
     // On successful login: reset failed attempt trackers for this student & IP
+    await resetRateLimit(`${normId}:${clientIp}`, 'login');
     await resetRateLimit(`${normId}:${clientIp}`, 'login_ip_id');
     await resetRateLimit(normId, 'login_fail_id');
 
@@ -319,14 +328,28 @@ export async function submitPublicSupportTicketAction(
     const h = await headers();
     const clientIp = extractClientIp(h);
 
-    // Rate limit: 5 public support tickets per hour per IP (or IP+identifier)
-    const rateLimitKey = rawIdentifier ? `${clientIp}:${normalizeIdentifier(rawIdentifier)}` : clientIp;
-    const rateLimit = await checkRateLimit(rateLimitKey, 'ticket', 5, 3600);
-    if (!rateLimit.allowed) {
+    // Rate limit: 5 public support tickets per hour per IP (unconditional, prevents identifier-rotation bypass)
+    const ipRateLimit = await checkRateLimit(clientIp, 'ticket', 5, 3600);
+    if (!ipRateLimit.allowed) {
       return {
         success: false,
         error: 'تم تجاوز الحد الأقصى لإرسال تذاكر الدعم (5 تذاكر في الساعة). يرجى المحاولة لاحقاً.',
       };
+    }
+
+    if (rawIdentifier) {
+      const idRateLimit = await checkRateLimit(
+        `${clientIp}:${normalizeIdentifier(rawIdentifier)}`,
+        'ticket',
+        5,
+        3600
+      );
+      if (!idRateLimit.allowed) {
+        return {
+          success: false,
+          error: 'تم تجاوز الحد الأقصى لإرسال تذاكر الدعم (5 تذاكر في الساعة). يرجى المحاولة لاحقاً.',
+        };
+      }
     }
 
     // Try to associate with existing account if identifier is provided

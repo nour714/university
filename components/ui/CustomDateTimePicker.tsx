@@ -187,7 +187,7 @@ export function CustomDateTimePicker({
         aria-expanded={isOpen}
         className={
           triggerClassName ??
-          `w-full h-11 px-3.5 rounded-xl bg-slate-50 border text-right flex items-center justify-between gap-2 transition-all outline-hidden ${
+          `w-full h-11 px-3.5 rounded-xl bg-slate-50 border text-right flex items-center justify-between gap-2 transition-all focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-1 ${
             disabled
               ? 'opacity-60 cursor-not-allowed border-slate-200'
               : isOpen

@@ -145,7 +145,7 @@ export function CodesManager({ initialCodes }: CodesManagerProps = {}) {
           list.push({
             ...first,
             courseName: 'كل مقررات الفصل',
-            courseCode: 'ALL-L3-S1',
+            courseCode: first.courseCode || 'ALL-L3-S1',
           });
         }
       } else {
@@ -158,10 +158,10 @@ export function CodesManager({ initialCodes }: CodesManagerProps = {}) {
     return list;
   }, [codes]);
 
-  // Clean and format code input with dashes (XXXX - XXXX - XXXX)
+  // Clean and format code input with dashes (supports up to 16 alphanumeric characters)
   const formatCodeInput = (raw: string) => {
     // Keep only alphanumeric characters
-    const clean = raw.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 12);
+    const clean = raw.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 16);
     const parts = [];
     for (let i = 0; i < clean.length; i += 4) {
       parts.push(clean.slice(i, i + 4));

@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -94,10 +95,24 @@ export function ExamResultsView({ initialData }: ExamResultsViewProps) {
         return;
       }
       setReviewDetail(res.detail);
+    } catch {
+      setBanner({ type: 'error', text: 'حدث خطأ في الاتصال بالخادم أثناء تحميل ورقة الطالب.' });
     } finally {
       setLoadingReview(false);
     }
   };
+
+  useEffect(() => {
+    if (!reviewDetail && !retakeTarget) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !retakeSubmitting) {
+        if (retakeTarget) setRetakeTarget(null);
+        else if (reviewDetail) setReviewDetail(null);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [reviewDetail, retakeTarget, retakeSubmitting]);
 
   const handleGrantRetake = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -136,6 +151,8 @@ export function ExamResultsView({ initialData }: ExamResultsViewProps) {
       setRetakeTarget(null);
       setRetakeReason('');
       router.refresh();
+    } catch {
+      setBanner({ type: 'error', text: 'حدث خطأ في الاتصال بالخادم أثناء منح المحاولة الاستثنائية.' });
     } finally {
       setRetakeSubmitting(false);
     }
@@ -332,7 +349,7 @@ export function ExamResultsView({ initialData }: ExamResultsViewProps) {
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs sm:text-sm">
                 {filteredSubmissions.map((row) => {
-                  const grade = getGradeLabel(row.percentage);
+                  const grade = getGradeLabel(row.percentage, row.passed);
                   return (
                     <tr
                       key={row.submissionId}
@@ -399,15 +416,15 @@ export function ExamResultsView({ initialData }: ExamResultsViewProps) {
         )}
       </section>
 
-      {/* STUDENT PAPER REVIEW MODAL */}
-      {reviewDetail && (
+      {/* STUDENT PAPER REVIEW MODAL (Portaled to document.body) */}
+      {reviewDetail && typeof document !== 'undefined' && createPortal(
         <div
           role="dialog"
           aria-modal="true"
           aria-labelledby="attemptReviewTitle"
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-fadeIn"
         >
-          <div className="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-2xl border border-slate-200/90 max-h-[90vh] overflow-y-auto space-y-5 animate-slideIn">
+          <div className="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-2xl border border-slate-200/90 max-h-[90vh] overflow-y-auto space-y-5 animate-slideIn" dir="rtl">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 id="attemptReviewTitle" className="text-lg font-extrabold text-slate-900">
@@ -524,11 +541,12 @@ export function ExamResultsView({ initialData }: ExamResultsViewProps) {
               ))}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
-      {/* AUDITED RETAKE MODAL */}
-      {retakeTarget && (
+      {/* AUDITED RETAKE MODAL (Portaled to document.body) */}
+      {retakeTarget && typeof document !== 'undefined' && createPortal(
         <div
           role="dialog"
           aria-modal="true"
@@ -538,6 +556,7 @@ export function ExamResultsView({ initialData }: ExamResultsViewProps) {
           <form
             onSubmit={handleGrantRetake}
             className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200/90 space-y-4 animate-slideIn"
+            dir="rtl"
           >
             <div className="flex items-center justify-between gap-2">
               <h2 id="grantRetakeTitle" className="text-lg font-extrabold text-slate-900">
@@ -598,7 +617,8 @@ export function ExamResultsView({ initialData }: ExamResultsViewProps) {
               </button>
             </div>
           </form>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

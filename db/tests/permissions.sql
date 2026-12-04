@@ -188,6 +188,17 @@ BEGIN
   END;
 END $$;
 
+-- 1.14 academic_app CANNOT update academic_profiles (Must fail - least privilege DB-06)
+DO $$
+BEGIN
+  BEGIN
+    UPDATE public.academic_profiles SET full_name = 'Tampered By App' WHERE id = '00000000-0000-0000-0000-000000000001'::uuid;
+    RAISE EXCEPTION 'TEST FAILED: academic_app was able to update academic_profiles';
+  EXCEPTION WHEN insufficient_privilege THEN
+    -- Expected PASS
+  END;
+END $$;
+
 RESET ROLE;
 
 -- ============================================================================
@@ -292,6 +303,17 @@ BEGIN
   END;
 END $$;
 
+-- 2.9 academic_grader CANNOT select from audit_log (Must fail - least privilege DB-06)
+DO $$
+BEGIN
+  BEGIN
+    PERFORM * FROM academic_private.audit_log LIMIT 1;
+    RAISE EXCEPTION 'TEST FAILED: academic_grader was able to select from audit_log';
+  EXCEPTION WHEN insufficient_privilege THEN
+    -- Expected PASS
+  END;
+END $$;
+
 RESET ROLE;
 
 -- ============================================================================
@@ -366,6 +388,13 @@ BEGIN
     INSERT INTO public.instructor_courses (instructor_id, course_id)
     VALUES ('00000000-0000-0000-0000-000000000001'::uuid, 'test-course-01');
     RAISE EXCEPTION 'TEST FAILED: academic_instructor was able to insert into instructor_courses';
+  EXCEPTION WHEN insufficient_privilege THEN
+    -- Expected PASS
+  END;
+
+  BEGIN
+    PERFORM * FROM academic_private.rate_limits LIMIT 1;
+    RAISE EXCEPTION 'TEST FAILED: academic_instructor was able to select rate_limits';
   EXCEPTION WHEN insufficient_privilege THEN
     -- Expected PASS
   END;

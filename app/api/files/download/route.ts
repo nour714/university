@@ -133,6 +133,7 @@ export async function GET(request: Request) {
           'Content-Type': 'image/svg+xml; charset=utf-8',
           'Content-Disposition': `inline; filename="${safeAscii}.svg"; filename*=UTF-8''${utf8Filename}.svg`,
           'Cache-Control': 'private, no-store',
+          'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
         },
       });
     }
@@ -152,6 +153,7 @@ export async function GET(request: Request) {
           'Content-Type': 'application/pdf',
           'Content-Disposition': `inline; filename="${safeAscii}.pdf"; filename*=UTF-8''${utf8Filename}.pdf`,
           'Cache-Control': 'private, no-store',
+          'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
         },
       });
     }
@@ -171,6 +173,7 @@ export async function GET(request: Request) {
         headers: {
           'Content-Type': 'text/html; charset=utf-8',
           'Cache-Control': 'private, no-store',
+          'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
         },
       });
     }

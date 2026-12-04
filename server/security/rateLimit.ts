@@ -16,6 +16,15 @@ export type RateLimitBucket =
   | 'download'
   | 'announcement';
 
+const CRITICAL_BUCKETS: readonly RateLimitBucket[] = [
+  'login',
+  'login_ip_id',
+  'login_fail_ip',
+  'login_fail_id',
+  'redeem',
+  'password_change',
+];
+
 /**
  * Obscure identifiers and IPs with an HMAC keyed by APP_SECRET.
  */
@@ -61,15 +70,7 @@ export async function checkRateLimit(
   } catch (err) {
     logger.warn('[checkRateLimit warning]:', { error: err });
     // Fail-closed on authentication & anti-bruteforce buckets to prevent rate-limit bypass under DB error
-    const criticalBuckets: RateLimitBucket[] = [
-      'login',
-      'login_ip_id',
-      'login_fail_ip',
-      'login_fail_id',
-      'redeem',
-      'password_change',
-    ];
-    if (criticalBuckets.includes(bucket)) {
+    if (CRITICAL_BUCKETS.includes(bucket)) {
       return { allowed: false, remaining: 0 };
     }
     // Fail-open on non-critical buckets (download, api, ticket) to avoid blocking students on transient errors
@@ -79,6 +80,7 @@ export async function checkRateLimit(
 
 /**
  * Inspects current attempt count in the active sliding window without incrementing.
+ * Fails closed (returns MAX_SAFE_INTEGER) for critical auth/anti-bruteforce buckets on DB error.
  */
 export async function getRateLimitCount(
   rawIdentifier: string,
@@ -102,6 +104,9 @@ export async function getRateLimitCount(
     return Number(row.count || 0);
   } catch (err) {
     logger.warn('[getRateLimitCount warning]:', { error: err });
+    if (CRITICAL_BUCKETS.includes(bucket)) {
+      return Number.MAX_SAFE_INTEGER;
+    }
     return 0;
   }
 }

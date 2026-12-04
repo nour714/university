@@ -39,7 +39,7 @@ export function ExamResultView({
   const finalScore = result.score;
   const percentage = result.percentage;
   const correctCount = result.correctCount;
-  const gradeInfo = getGradeLabel(percentage);
+  const gradeInfo = getGradeLabel(percentage, result.passed);
 
   // Review state
   const [isReviewOpen, setIsReviewOpen] = useState(false);
@@ -50,12 +50,21 @@ export function ExamResultView({
   // Filter tabs for post-deadline review: 'all' | 'correct' | 'wrong'
   const [filterTab, setFilterTab] = useState<'all' | 'correct' | 'wrong'>('all');
 
-  // Formatted submission time (standard digits e.g. 21:13 or 03:07)
+  // Formatted submission time (deterministic Africa/Cairo timezone to avoid SSR/client hydration mismatch)
   const formattedSubmissionTime = submissionTime || (() => {
-    const d = new Date();
-    const h = d.getHours().toString().padStart(2, '0');
-    const m = d.getMinutes().toString().padStart(2, '0');
-    return `${h}:${m}`;
+    if (exam.submission?.submittedAt) {
+      const parsed = new Date(exam.submission.submittedAt);
+      if (!Number.isNaN(parsed.getTime())) {
+        return new Intl.DateTimeFormat('en-GB', {
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+          timeZone: 'Africa/Cairo',
+        }).format(parsed);
+      }
+      return exam.submission.submittedAt;
+    }
+    return '--:--';
   })();
 
   const handleToggleReview = async () => {

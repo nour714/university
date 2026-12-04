@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import { Lock, Eye, EyeOff, ShieldAlert, ArrowLeft, CheckCircle2, LogOut } from 'lucide-react';
 import { changePasswordAction, logoutAction } from '@/app/auth/actions';
 import { StudentProfile } from '@/types/student';
+import { clearCachedProfile } from '@/lib/hooks/useStudentProfile';
+import { useNotifications } from '@/context/NotificationContext';
 
 interface ChangePasswordFormProps {
   student?: StudentProfile;
@@ -12,6 +14,7 @@ interface ChangePasswordFormProps {
 
 export function ChangePasswordForm({ student }: ChangePasswordFormProps) {
   const router = useRouter();
+  const { resetAll } = useNotifications();
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -79,6 +82,8 @@ export function ChangePasswordForm({ student }: ChangePasswordFormProps) {
   const handleLogout = async () => {
     setIsLoading(true);
     try {
+      clearCachedProfile();
+      resetAll();
       if (typeof window !== 'undefined') {
         sessionStorage.removeItem('academic_tab_active');
       }

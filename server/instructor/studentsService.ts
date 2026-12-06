@@ -224,40 +224,51 @@ export async function generateCourseCodesBatch(
       .toUpperCase()
       .slice(0, 6);
 
-    const generated: GeneratedCourseCodeItem[] = [];
-
-    for (let i = 0; i < count; i++) {
+    const prepared = Array.from({ length: count }, () => {
       const plaintext = `${prefix}-${randomSegment(4)}-${randomSegment(4)}`;
       const normalized = normalizeCode(plaintext);
       const codeHash = computeCodeHash(normalized, pepper);
       const masked = maskCode(normalized);
       const receipt = `INS-${prefix}-${randomSegment(6)}`;
+      return {
+        plaintext,
+        masked,
+        receipt,
+        row: {
+          code_hash: codeHash,
+          masked_code: masked,
+          course_id: courseId,
+          receipt_number: receipt,
+          semester,
+          is_redeemed: false,
+          is_bundle: false,
+          target_level: Number(course.level) || 3,
+        },
+      };
+    });
 
-      const [inserted] = await tx`
-        INSERT INTO academic_private.redeemable_codes (
-          code_hash, masked_code, course_id, receipt_number, semester,
-          is_redeemed, is_bundle, target_level
-        ) VALUES (
-          ${codeHash},
-          ${masked},
-          ${courseId},
-          ${receipt},
-          ${semester},
-          false,
-          false,
-          ${Number(course.level) || 3}
-        )
-        RETURNING id
-      `;
+    const insertedRows = await tx`
+      INSERT INTO academic_private.redeemable_codes ${tx(
+        prepared.map((p) => p.row),
+        'code_hash',
+        'masked_code',
+        'course_id',
+        'receipt_number',
+        'semester',
+        'is_redeemed',
+        'is_bundle',
+        'target_level'
+      )}
+      RETURNING id
+    `;
 
-      generated.push({
-        id: inserted.id,
-        code: plaintext,
-        maskedCode: masked,
-        receiptNumber: receipt,
-        courseCode: course.code,
-      });
-    }
+    const generated: GeneratedCourseCodeItem[] = prepared.map((p, idx) => ({
+      id: insertedRows[idx].id,
+      code: p.plaintext,
+      maskedCode: p.masked,
+      receiptNumber: p.receipt,
+      courseCode: course.code,
+    }));
 
     await tx`
       INSERT INTO academic_private.audit_log (actor, action, details)

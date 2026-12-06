@@ -38,8 +38,8 @@ export const UpdateCourseMaterialSchema = z.object({
     .regex(/^[a-zA-Z0-9_-]+$/),
   contentId: z.string().trim().min(1).max(50),
   title: z.string().trim().min(2, 'عنوان المحتوى يجب أن لا يقل عن حرفين.').max(200),
-  description: z.string().trim().max(1000).optional().default(''),
-  duration: z.string().trim().max(30).optional().default(''),
+  description: z.string().trim().max(1000).optional(),
+  duration: z.string().trim().max(30).optional(),
   externalUrl: z.string().trim().max(2000).optional(),
 });
 
@@ -312,7 +312,7 @@ export async function updateCourseMaterial(
 
   await instructorSql.begin(async (tx) => {
     const [existing] = await tx`
-      SELECT id, type, external_url
+      SELECT id, type, description, duration, external_url
       FROM public.academic_course_contents
       WHERE id = ${data.contentId} AND course_id = ${data.courseId}
       LIMIT 1
@@ -335,11 +335,20 @@ export async function updateCourseMaterial(
       }
     }
 
+    const updatedDescription =
+      data.description !== undefined ? data.description || null : (existing.description as string | null);
+    const updatedDuration =
+      existing.type === 'video'
+        ? data.duration !== undefined
+          ? data.duration || null
+          : (existing.duration as string | null)
+        : null;
+
     await tx`
       UPDATE public.academic_course_contents
          SET title = ${data.title},
-             description = ${data.description || null},
-             duration = ${existing.type === 'video' ? data.duration || null : null},
+             description = ${updatedDescription},
+             duration = ${updatedDuration},
              external_url = ${updatedExternalUrl}
        WHERE id = ${data.contentId}
          AND course_id = ${data.courseId}

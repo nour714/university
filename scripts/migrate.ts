@@ -107,12 +107,22 @@ export async function runMigrations(customOwnerUrl?: string, options: MigrateOpt
       console.log(`[MIGRATE] Applying migration: ${file}...`);
       const filePath = path.join(migrationsDir, file);
       const sqlContent = fs.readFileSync(filePath, 'utf-8');
+      const hasNonTransactionalDdl = /\bCONCURRENTLY\b/i.test(sqlContent);
 
-      await sql.unsafe(sqlContent);
-
-      await sql`
-        INSERT INTO public.schema_migrations (version) VALUES (${file});
-      `;
+      if (hasNonTransactionalDdl) {
+        await sql.unsafe(sqlContent);
+        await sql`
+          INSERT INTO public.schema_migrations (version) VALUES (${file});
+        `;
+      } else {
+        await sql.begin(async (tx) => {
+          await tx`SELECT pg_advisory_xact_lock(84729103)`;
+          await tx.unsafe(sqlContent);
+          await tx`
+            INSERT INTO public.schema_migrations (version) VALUES (${file});
+          `;
+        });
+      }
       console.log(`[MIGRATE] Applied ${file} successfully.`);
     }
 

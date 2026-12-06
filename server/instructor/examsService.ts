@@ -138,7 +138,7 @@ export async function listInstructorExams(
 
   const nowMs = Date.now();
   return rows.map((r) => {
-    const attemptsCount = Number(r.sessions_count || 0) + Number(r.submissions_count || 0);
+    const attemptsCount = Math.max(Number(r.sessions_count || 0), Number(r.submissions_count || 0));
     const status = (r.status || 'published') as InstructorExamLifecycleStatus;
     return {
       id: r.id,
@@ -238,7 +238,7 @@ export async function getInstructorExamDetail(
     };
   });
 
-  const attemptsCount = Number(exam.sessions_count || 0) + Number(exam.submissions_count || 0);
+  const attemptsCount = Math.max(Number(exam.sessions_count || 0), Number(exam.submissions_count || 0));
   const status = (exam.status || 'published') as InstructorExamLifecycleStatus;
 
   return {
@@ -311,32 +311,43 @@ export async function createInstructorExam(
       )
     `;
 
-    for (let i = 0; i < data.questions.length; i++) {
-      const q = data.questions[i];
-      const qId = `q-${crypto.randomUUID().slice(0, 12)}`;
+    const questionInsertRows = data.questions.map((q, i) => ({
+      id: `q-${crypto.randomUUID().slice(0, 12)}`,
+      exam_id: examId,
+      number: i + 1,
+      question_text: q.questionText,
+      code_snippet: q.codeSnippet || null,
+      options: tx.json(q.options),
+      points: q.points,
+    }));
 
+    const keyInsertRows = data.questions.map((q, i) => ({
+      question_id: questionInsertRows[i].id,
+      correct_option_id: q.correctOptionId,
+      explanation: q.explanation || '',
+    }));
+
+    if (questionInsertRows.length > 0) {
       await tx`
-        INSERT INTO public.academic_exam_questions (
-          id, exam_id, number, question_text, code_snippet, options, points
-        ) VALUES (
-          ${qId},
-          ${examId},
-          ${i + 1},
-          ${q.questionText},
-          ${q.codeSnippet || null},
-          ${tx.json(q.options)},
-          ${q.points}
-        )
+        INSERT INTO public.academic_exam_questions ${tx(
+          questionInsertRows,
+          'id',
+          'exam_id',
+          'number',
+          'question_text',
+          'code_snippet',
+          'options',
+          'points'
+        )}
       `;
 
       await tx`
-        INSERT INTO academic_private.exam_keys (
-          question_id, correct_option_id, explanation
-        ) VALUES (
-          ${qId},
-          ${q.correctOptionId},
-          ${q.explanation || ''}
-        )
+        INSERT INTO academic_private.exam_keys ${tx(
+          keyInsertRows,
+          'question_id',
+          'correct_option_id',
+          'explanation'
+        )}
       `;
     }
 
@@ -428,7 +439,7 @@ export async function updateInstructorExam(
       await assertInstructorOwnsCourse(instructorId, data.courseId, tx);
     }
 
-    const attemptsCount = Number(existing.sessions_count || 0) + Number(existing.submissions_count || 0);
+    const attemptsCount = Math.max(Number(existing.sessions_count || 0), Number(existing.submissions_count || 0));
     const dbNowMs = new Date(existing.db_now).getTime();
 
     if (isExamImmutable(existing.status, existing.start_date, attemptsCount, dbNowMs)) {
@@ -461,32 +472,43 @@ export async function updateInstructorExam(
       DELETE FROM public.academic_exam_questions WHERE exam_id = ${examId}
     `;
 
-    for (let i = 0; i < data.questions.length; i++) {
-      const q = data.questions[i];
-      const qId = `q-${crypto.randomUUID().slice(0, 12)}`;
+    const questionInsertRows = data.questions.map((q, i) => ({
+      id: `q-${crypto.randomUUID().slice(0, 12)}`,
+      exam_id: examId,
+      number: i + 1,
+      question_text: q.questionText,
+      code_snippet: q.codeSnippet || null,
+      options: tx.json(q.options),
+      points: q.points,
+    }));
 
+    const keyInsertRows = data.questions.map((q, i) => ({
+      question_id: questionInsertRows[i].id,
+      correct_option_id: q.correctOptionId,
+      explanation: q.explanation || '',
+    }));
+
+    if (questionInsertRows.length > 0) {
       await tx`
-        INSERT INTO public.academic_exam_questions (
-          id, exam_id, number, question_text, code_snippet, options, points
-        ) VALUES (
-          ${qId},
-          ${examId},
-          ${i + 1},
-          ${q.questionText},
-          ${q.codeSnippet || null},
-          ${tx.json(q.options)},
-          ${q.points}
-        )
+        INSERT INTO public.academic_exam_questions ${tx(
+          questionInsertRows,
+          'id',
+          'exam_id',
+          'number',
+          'question_text',
+          'code_snippet',
+          'options',
+          'points'
+        )}
       `;
 
       await tx`
-        INSERT INTO academic_private.exam_keys (
-          question_id, correct_option_id, explanation
-        ) VALUES (
-          ${qId},
-          ${q.correctOptionId},
-          ${q.explanation || ''}
-        )
+        INSERT INTO academic_private.exam_keys ${tx(
+          keyInsertRows,
+          'question_id',
+          'correct_option_id',
+          'explanation'
+        )}
       `;
     }
 
@@ -671,7 +693,7 @@ export async function deleteInstructorExam(
 
     await assertInstructorOwnsCourse(instructorId, existing.course_id, tx);
 
-    const attemptsCount = Number(existing.sessions_count || 0) + Number(existing.submissions_count || 0);
+    const attemptsCount = Math.max(Number(existing.sessions_count || 0), Number(existing.submissions_count || 0));
     const dbNowMs = new Date(existing.db_now).getTime();
 
     if (isExamImmutable(existing.status, existing.start_date, attemptsCount, dbNowMs)) {

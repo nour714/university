@@ -75,7 +75,7 @@ export async function listInstructorCourses(
       (
         SELECT count(*)::int
         FROM public.academic_course_contents cc
-        WHERE cc.course_id = c.id
+        WHERE cc.course_id = c.id AND NOT cc.is_archived
       ) AS materials_count,
       (
         SELECT count(*)::int

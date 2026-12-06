@@ -87,23 +87,26 @@ export async function checkEnrollmentKey(
 
     if (rc.is_bundle) {
       const targetLevel = rc.target_level || 3;
+      const isSecondSemester = String(rc.semester || '').includes('الثاني');
+      const targetSemester = isSecondSemester ? 'الفصل الثاني' : 'الفصل الأول';
+      const semSuffix = isSecondSemester ? 'S2' : 'S1';
       const levelTitle = getLevelTitle(targetLevel);
-      const bundleCourseCode = `ALL-L${targetLevel}-S1`;
-      const bundleCourseTitle = `باقة كافة مقررات ${levelTitle} (الفصل الأول)`;
+      const bundleCourseCode = `ALL-L${targetLevel}-${semSuffix}`;
+      const bundleCourseTitle = `باقة كافة مقررات ${levelTitle} (${targetSemester})`;
       const bundleDoctorName = `هيئة التدريس - ${levelTitle}`;
 
       if (studentAccountId) {
         const [lvlCount] = await appSql`
           SELECT count(*)::int AS count
           FROM public.academic_courses
-          WHERE level = ${targetLevel} AND semester = 'الفصل الأول'
+          WHERE level = ${targetLevel} AND semester = ${targetSemester}
         `;
         const [enrolledCount] = await appSql`
           SELECT count(DISTINCT sc.course_id)::int AS count
           FROM public.academic_student_codes sc
           JOIN public.academic_courses c ON c.id = sc.course_id
           WHERE sc.student_id = ${studentAccountId}
-            AND c.level = ${targetLevel} AND c.semester = 'الفصل الأول'
+            AND c.level = ${targetLevel} AND c.semester = ${targetSemester}
             AND sc.status = 'active'
         `;
         if (lvlCount && enrolledCount && lvlCount.count > 0 && enrolledCount.count >= lvlCount.count) {
@@ -180,12 +183,13 @@ export async function listStudentCodes(studentAccountId: string): Promise<Studen
 
   // Check if any bundle codes were redeemed
   const redeemedBundles = await appSql`
-    SELECT id, masked_code, receipt_number, semester, redeemed_at
+    SELECT id, masked_code, receipt_number, semester, target_level, redeemed_at
     FROM academic_private.redeemable_codes
     WHERE redeemed_by = ${studentAccountId} AND is_bundle = true
     ORDER BY redeemed_at DESC
   `;
 
+  const bundleByReceipt = new Map(redeemedBundles.map((b) => [b.receipt_number, b]));
   const bundleReceipts = new Set(redeemedBundles.map((b) => b.receipt_number));
 
   // Group rows by receipt_number to combine bundle courses into ONE record
@@ -210,19 +214,24 @@ export async function listStudentCodes(studentAccountId: string): Promise<Studen
       group[0].code.includes('UNIV');
 
     if (isBundle) {
+      const matchedBundle = bundleByReceipt.get(receipt);
       const isL1 =
         group[0].code.includes('ALL1') ||
         group.some((g) => g.course_code?.startsWith('CS1') || g.course_code?.startsWith('BS1') || g.course_code?.startsWith('IT1') || g.course_code?.startsWith('HU1'));
       const isL2 =
         group[0].code.includes('ALL2') ||
         group.some((g) => g.course_code?.startsWith('AI2') || g.course_code?.startsWith('CS2') || g.course_code?.startsWith('HU2'));
-      const targetLvl = isL1 ? 1 : isL2 ? 2 : 3;
+      const isL4 =
+        group[0].code.includes('ALL4') ||
+        group.some((g) => g.course_code?.startsWith('AI4') || g.course_code?.startsWith('CS4'));
+      const targetLvl = Number(matchedBundle?.target_level) || (isL1 ? 1 : isL2 ? 2 : isL4 ? 4 : 3);
+      const semSuffix = String(group[0].semester || '').includes('الثاني') ? 'S2' : 'S1';
       const levelTitle = getLevelTitle(targetLvl);
 
       result.push({
         id: group[0].id,
         code: formatDisplayCode(group[0].code),
-        courseCode: `ALL-L${targetLvl}-S1`,
+        courseCode: `ALL-L${targetLvl}-${semSuffix}`,
         courseName: `باقة كافة مقررات ${levelTitle}`,
         courseId: group[0].course_id,
         doctorName: `هيئة تدريس ${levelTitle}`,
@@ -252,13 +261,16 @@ export async function listStudentCodes(studentAccountId: string): Promise<Studen
   // Also add any redeemed bundles that had no rows in academic_student_codes (edge case)
   for (const b of redeemedBundles) {
     if (!receiptGroups.has(b.receipt_number)) {
+      const targetLvl = Number(b.target_level) || 3;
+      const semSuffix = String(b.semester || '').includes('الثاني') ? 'S2' : 'S1';
+      const levelTitle = getLevelTitle(targetLvl);
       result.push({
         id: b.id,
         code: formatDisplayCode(b.masked_code),
-        courseCode: 'ALL-L3-S1',
-        courseName: 'كل مقررات الفصل',
+        courseCode: `ALL-L${targetLvl}-${semSuffix}`,
+        courseName: `باقة كافة مقررات ${levelTitle}`,
         courseId: '',
-        doctorName: 'هيئة تدريس المستوى الثالث',
+        doctorName: `هيئة تدريس ${levelTitle}`,
         receiptNumber: b.receipt_number,
         activatedAt: formatActivationDate(b.redeemed_at),
         semester: b.semester,
@@ -303,10 +315,14 @@ export async function redeemCodeForStudent(
       // Handle Bundle Code (activates all target level courses at once)
       if (rc.is_bundle) {
         const targetLevel = rc.target_level || 3;
+        const isSecondSemester = String(rc.semester || '').includes('الثاني');
+        const targetSemester = isSecondSemester ? 'الفصل الثاني' : 'الفصل الأول';
+        const semSuffix = isSecondSemester ? 'S2' : 'S1';
+
         const targetCourses = await tx`
           SELECT id, code, title, doctor_name
           FROM public.academic_courses
-          WHERE level = ${targetLevel} AND semester = 'الفصل الأول'
+          WHERE level = ${targetLevel} AND semester = ${targetSemester}
           ORDER BY code
         `;
 
@@ -336,18 +352,30 @@ export async function redeemCodeForStudent(
 
         const displayCode = formatDisplayCode(cleanCode);
 
-        // Enroll student into each course of target level
-        for (const course of targetCourses) {
-          await tx`
-            INSERT INTO public.academic_student_codes (
-              student_id, course_id, code, receipt_number, semester, status
-            ) VALUES (
-              ${studentAccountId}, ${course.id}, ${displayCode},
-              ${rc.receipt_number}, ${rc.semester}, 'active'
-            )
-            ON CONFLICT (student_id, course_id) DO NOTHING
-          `;
-        }
+        // Batch-enroll student into target level courses, reactivating any expired rows (DB-08, DB-10)
+        const enrollmentRows = targetCourses.map((course) => ({
+          student_id: studentAccountId,
+          course_id: course.id,
+          code: displayCode,
+          receipt_number: rc.receipt_number,
+          semester: rc.semester,
+          status: 'active',
+        }));
+
+        await tx`
+          INSERT INTO public.academic_student_codes ${tx(
+            enrollmentRows,
+            'student_id',
+            'course_id',
+            'code',
+            'receipt_number',
+            'semester',
+            'status'
+          )}
+          ON CONFLICT (student_id, course_id) DO UPDATE
+            SET status = 'active'
+          WHERE public.academic_student_codes.status = 'expired'
+        `;
 
         await tx`
           INSERT INTO academic_private.redeem_attempts (student_id, success)
@@ -361,7 +389,7 @@ export async function redeemCodeForStudent(
             'BUNDLE_CODE_REDEEMED',
             ${tx.json({
               code_id: rc.id,
-              bundle: `ALL-L${targetLevel}-S1`,
+              bundle: `ALL-L${targetLevel}-${semSuffix}`,
               target_level: targetLevel,
               enrolled_courses: targetCourses.map((c) => c.id),
               masked_code: rc.masked_code,
@@ -375,7 +403,7 @@ export async function redeemCodeForStudent(
           data: {
             id: rc.id,
             code: displayCode,
-            courseCode: `ALL-L${targetLevel}-S1`,
+            courseCode: `ALL-L${targetLevel}-${semSuffix}`,
             courseName: `باقة كافة مقررات ${levelTitle}`,
             courseId: targetCourses[0]?.id || '',
             doctorName: `هيئة تدريس ${levelTitle}`,
@@ -387,10 +415,12 @@ export async function redeemCodeForStudent(
         };
       }
 
-      // 2. Single Course Code: Prevent burning code if student is already enrolled
+      // 2. Single Course Code: Prevent burning code if student already has an active enrollment
       const [alreadyEnrolled] = await tx`
         SELECT 1 FROM public.academic_student_codes
-        WHERE student_id = ${studentAccountId} AND course_id = ${rc.course_id}
+        WHERE student_id = ${studentAccountId}
+          AND course_id = ${rc.course_id}
+          AND status = 'active'
       `;
 
       if (alreadyEnrolled) {
@@ -408,14 +438,18 @@ export async function redeemCodeForStudent(
 
       const displayCode = formatDisplayCode(cleanCode);
 
-      // 4. Enroll student in the course
+      // 4. Enroll student in the course (reactivating expired enrollment if present, respecting column-level UPDATE(status) grant)
       const [newEnrollment] = await tx`
         INSERT INTO public.academic_student_codes (
           student_id, course_id, code, receipt_number, semester, status
         ) VALUES (
           ${studentAccountId}, ${rc.course_id}, ${displayCode},
           ${rc.receipt_number}, ${rc.semester}, 'active'
-        ) RETURNING id, code, receipt_number, semester, status, created_at
+        )
+        ON CONFLICT (student_id, course_id) DO UPDATE
+          SET status = 'active'
+        WHERE public.academic_student_codes.status = 'expired'
+        RETURNING id, code, receipt_number, semester, status, created_at
       `;
 
       // 5. Fetch course details for display

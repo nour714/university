@@ -33,16 +33,14 @@ describe('TASK 4 — Server Actions Boundary & Hygiene (F4)', () => {
   });
 
   it('4.1 Asserts all server service modules import "server-only"', () => {
-    const serviceFiles = [
-      'server/codes/service.ts',
-      'server/courses/service.ts',
-      'server/exams/finalize.ts',
-      'server/exams/service.ts',
-      'server/exams/submit.ts',
-      'server/notifications/service.ts',
-    ];
+    const serverFiles = execSync('git ls-files "server/**/*.ts"', { encoding: 'utf-8' })
+      .split('\n')
+      .map((f) => f.trim().replace(/\\/g, '/'))
+      .filter(Boolean);
 
-    for (const relPath of serviceFiles) {
+    expect(serverFiles.length).toBeGreaterThanOrEqual(10);
+
+    for (const relPath of serverFiles) {
       const fullPath = path.join(process.cwd(), relPath);
       expect(fs.existsSync(fullPath)).toBe(true);
       const content = fs.readFileSync(fullPath, 'utf-8');
@@ -51,32 +49,29 @@ describe('TASK 4 — Server Actions Boundary & Hygiene (F4)', () => {
     }
   });
 
-  it('4.2 & 4.3 Asserts no Server Action parameter contains studentId, accountId, or userId', () => {
-    const actionFiles = [
-      'app/auth/actions.ts',
-      'app/codes/actions.ts',
-      'app/exams/actions.ts',
-      'app/notifications/actions.ts',
-      'app/settings/actions.ts',
-    ];
+  it('4.2 & 4.3 Asserts no Server Action parameter contains studentId, accountId, userId, or instructorId', () => {
+    const actionFiles = execSync('git ls-files "app/**/actions.ts"', { encoding: 'utf-8' })
+      .split('\n')
+      .map((f) => f.trim().replace(/\\/g, '/'))
+      .filter(Boolean);
 
-    const forbiddenParamRegex = /\b(student_?id|account_?id|user_?id)\b/i;
+    expect(actionFiles.length).toBeGreaterThanOrEqual(8);
+
+    const forbiddenParamRegex = /\b(student_?id|account_?id|user_?id|instructor_?id)\b/i;
     const violations: { file: string; line: string }[] = [];
 
     for (const relPath of actionFiles) {
       const fullPath = path.join(process.cwd(), relPath);
       const content = fs.readFileSync(fullPath, 'utf-8');
-      const lines = content.split('\n');
 
-      for (const line of lines) {
-        // Look for exported async functions
-        const match = line.match(/export\s+async\s+function\s+([a-zA-Z0-9_]+)\s*\(([^)]*)\)/);
-        if (match) {
-          const fnName = match[1];
-          const paramList = match[2];
-          if (forbiddenParamRegex.test(paramList)) {
-            violations.push({ file: relPath, line: `${fnName}(${paramList})` });
-          }
+      // Multi-line match across exported async Server Action signatures
+      const fnRegex = /export\s+async\s+function\s+([a-zA-Z0-9_]+)\s*\(([\s\S]*?)\)\s*(?::|\{)/g;
+      let match: RegExpExecArray | null;
+      while ((match = fnRegex.exec(content)) !== null) {
+        const fnName = match[1];
+        const paramList = match[2].replace(/\s+/g, ' ').trim();
+        if (forbiddenParamRegex.test(paramList)) {
+          violations.push({ file: relPath, line: `${fnName}(${paramList})` });
         }
       }
     }

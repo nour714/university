@@ -2,8 +2,12 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import fs from 'node:fs';
 import { buildPageCspHeader } from '@/lib/security/csp';
 import { getGradeLabel } from '@/lib/exams/grade';
+import { isSafePublicHttpsUrl } from '@/lib/safeUrl';
+import { redactValue } from '@/lib/log';
+import { isCommonPassword } from '@/lib/security/commonPasswords';
+import { generateDemoPdf } from '@/lib/files/previewGenerators';
 import { setupTestDatabase, teardownTestDatabase, TestDbClients } from './setupTestDb';
-import { saveExamAnswers } from '@/server/exams/service';
+import { saveExamAnswers, startOrResumeExamSession } from '@/server/exams/service';
 import { submitAndGradeExam } from '@/server/exams/submit';
 import { getInstructorExamResults } from '@/server/instructor/resultsService';
 
@@ -47,6 +51,35 @@ describe('Audit P0 & P1 Regression Suite', () => {
       expect(getGradeLabel(55, false).label).toBe('راسب');
       expect(getGradeLabel(55, true).label).toBe('تقدير مقبول');
       expect(getGradeLabel(55).label).toBe('تقدير مقبول');
+    });
+
+    it('SEC-10: isSafePublicHttpsUrl blocks hex IPv4-mapped IPv6, fe80::/10, multicast, and NAT64', () => {
+      expect(isSafePublicHttpsUrl('https://[::ffff:127.0.0.1]/')).toBe(false);
+      expect(isSafePublicHttpsUrl('https://[::ffff:169.254.169.254]/latest/meta-data')).toBe(false);
+      expect(isSafePublicHttpsUrl('https://[::ffff:10.0.0.1]/')).toBe(false);
+      expect(isSafePublicHttpsUrl('https://[fe90::1]/')).toBe(false);
+      expect(isSafePublicHttpsUrl('https://[febf::1]/')).toBe(false);
+      expect(isSafePublicHttpsUrl('https://[ff02::1]/')).toBe(false);
+      expect(isSafePublicHttpsUrl('https://[64:ff9b::127.0.0.1]/')).toBe(false);
+      expect(isSafePublicHttpsUrl('https://example.com/lecture.pdf')).toBe(true);
+    });
+
+    it('SEC-12 & LOW-01 & LOW-04: redacts academic_sid/__Host-role/PII, blocks lowercase common passwords, escapes PDF parens', () => {
+      const redactedHeader = redactValue('Cookie: academic_sid=abc123; __Host-role=instructor; academic_role=student');
+      expect(redactedHeader).toBe('Cookie: academic_sid=[REDACTED]; __Host-role=[REDACTED]; academic_role=[REDACTED]');
+      const redactedObj = redactValue({ nationalId: '30101010101011', studentCode: '2026001', safe: 'ok' }) as Record<string, unknown>;
+      expect(redactedObj.nationalId).toBe('[REDACTED]');
+      expect(redactedObj.studentCode).toBe('[REDACTED]');
+      expect(redactedObj.safe).toBe('ok');
+
+      expect(isCommonPassword('Password123!')).toBe(true);
+      expect(isCommonPassword('Welcome2026!')).toBe(true);
+      expect(isCommonPassword('welcome2026')).toBe(true);
+
+      const pdfBuf = generateDemoPdf({ id: 'p1', title: 'Lecture (1) \\ Intro', courseId: 'AI(302)', format: 'PDF' });
+      const pdfStr = pdfBuf.toString('ascii');
+      expect(pdfStr).toContain('Lecture \\(1\\) \\\\ Intro');
+      expect(pdfStr).toContain('AI\\(302\\)');
     });
   });
 
@@ -190,6 +223,45 @@ describe('Audit P0 & P1 Regression Suite', () => {
       expect(results.analytics.highestScore).toBe(1100);
       // Student scored 55% (< 70% passing_marks), so passRate MUST be 0%, not 100%!
       expect(results.analytics.passRate).toBe(0);
+    });
+
+    it('SEC-07 & DB-09: cancelled exam blocks resume/autosave/submit and migration 014 indexes exist', async () => {
+      // Cancel exam60Id while studentId already holds an active unsubmitted session
+      await clients.ownerSql`
+        UPDATE public.academic_exams SET status = 'cancelled' WHERE id = ${exam60Id}
+      `;
+
+      const resumed = await startOrResumeExamSession(exam60Id, studentId);
+      expect(resumed.status).toBe('error');
+
+      const saved = await saveExamAnswers(exam60Id, studentId, { 'q-audit60-01': 'opt_b' });
+      expect(saved.success).toBe(false);
+
+      await expect(
+        submitAndGradeExam(exam60Id, studentId, { 'q-audit60-01': 'opt_a' })
+      ).rejects.toThrow();
+
+      // Verify migration 014 created critical indexes and dropped duplicate index
+      const indexes = await clients.ownerSql`
+        SELECT indexname
+        FROM pg_indexes
+        WHERE schemaname IN ('public', 'academic_private')
+          AND indexname IN (
+            'idx_student_codes_course_status_created',
+            'idx_exam_submissions_exam_submitted',
+            'idx_exam_sessions_exam_id',
+            'idx_redeemable_codes_course_created',
+            'idx_redeemable_codes_redeemed_by',
+            'idx_exam_sessions_unsubmitted_end_at'
+          )
+      `;
+      const names = new Set(indexes.map((r) => String(r.indexname)));
+      expect(names.has('idx_student_codes_course_status_created')).toBe(true);
+      expect(names.has('idx_exam_submissions_exam_submitted')).toBe(true);
+      expect(names.has('idx_exam_sessions_exam_id')).toBe(true);
+      expect(names.has('idx_redeemable_codes_course_created')).toBe(true);
+      expect(names.has('idx_redeemable_codes_redeemed_by')).toBe(true);
+      expect(names.has('idx_exam_sessions_unsubmitted_end_at')).toBe(false);
     });
   });
 });

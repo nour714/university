@@ -119,6 +119,21 @@ export async function runMutationChecks(): Promise<boolean> {
     const startTime = Date.now();
     let killed = false;
 
+    const restoreOriginal = () => {
+      try {
+        fs.writeFileSync(fullPath, writeOriginal, 'utf-8');
+      } catch {
+        // Best-effort restore
+      }
+    };
+
+    const onSignal = () => {
+      restoreOriginal();
+      process.exit(130);
+    };
+    process.once('SIGINT', onSignal);
+    process.once('SIGTERM', onSignal);
+
     try {
       // 1. Apply mutation to disk
       fs.writeFileSync(fullPath, writeMutated, 'utf-8');
@@ -138,8 +153,10 @@ export async function runMutationChecks(): Promise<boolean> {
         killed = true;
       }
     } finally {
+      process.off('SIGINT', onSignal);
+      process.off('SIGTERM', onSignal);
       // 3. Always restore original file content
-      fs.writeFileSync(fullPath, writeOriginal, 'utf-8');
+      restoreOriginal();
     }
 
     const durationMs = Date.now() - startTime;

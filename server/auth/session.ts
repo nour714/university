@@ -2,6 +2,7 @@ import 'server-only';
 import crypto from 'node:crypto';
 import { cache } from 'react';
 import type postgres from 'postgres';
+import { maskIdentifier } from '@/lib/security/normalizeIdentifier';
 import { appSql } from '@/lib/db/app.server';
 import { StudentProfile } from '@/types/student';
 import { InstructorProfile } from '@/types/instructor';
@@ -173,7 +174,7 @@ export const validateSession = cache(async (rawToken: string): Promise<Authentic
   const studentProfile: StudentProfile = {
     id: row.account_id,
     fullName: row.full_name || row.instructor_full_name || 'طالب أكاديمي',
-    academicId: row.student_code || row.national_id,
+    academicId: row.student_code || maskIdentifier(row.national_id),
     department: row.department || row.instructor_department || 'الذكاء الاصطناعي',
     faculty: row.faculty || row.instructor_faculty || 'كلية الذكاء الاصطناعي',
     level: row.level || 'المستوى الأول',

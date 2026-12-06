@@ -245,27 +245,33 @@ export async function startOrResumeExamSession(examId: string, studentAccountId:
     ON CONFLICT (student_id, exam_id) DO NOTHING;
   `;
 
-  // 3. Query existing or newly created session
+  // 3. Query existing or newly created session (joined with exam status to enforce cancellation - SEC-07)
   const [session] = await appSql`
     SELECT 
       s.id,
       s.end_at,
       s.answers,
       s.submitted,
+      e.status AS exam_status,
       EXTRACT(EPOCH FROM now()) * 1000 AS server_now
     FROM public.academic_exam_sessions s
+    JOIN public.academic_exams e ON e.id = s.exam_id
     WHERE s.student_id = ${studentAccountId} AND s.exam_id = ${examId}
   `;
 
   if (!session) {
-    const [exam] = await appSql`SELECT start_date, end_date FROM public.academic_exams WHERE id = ${examId}`;
-    if (!exam) return { status: 'error' as const, reason: 'exam_not_found' };
+    const [exam] = await appSql`SELECT start_date, end_date, status FROM public.academic_exams WHERE id = ${examId}`;
+    if (!exam || exam.status !== 'published') return { status: 'error' as const, reason: 'exam_not_found' };
 
     const now = Date.now();
     if (now < new Date(exam.start_date).getTime()) return { status: 'error' as const, reason: 'exam_not_started' };
     if (now > new Date(exam.end_date).getTime()) return { status: 'error' as const, reason: 'exam_ended' };
 
     return { status: 'error' as const, reason: 'not_enrolled' };
+  }
+
+  if (session.exam_status !== 'published') {
+    return { status: 'error' as const, reason: 'exam_not_found' };
   }
 
   const endAtMillis = new Date(session.end_at).getTime();
@@ -275,7 +281,18 @@ export async function startOrResumeExamSession(examId: string, studentAccountId:
     return { status: 'submitted' as const };
   }
 
-  // 4. Fetch the real questions for active/expired sessions
+  if (serverNowMillis >= endAtMillis) {
+    return {
+      status: 'expired' as const,
+      sessionId: session.id,
+      endAt: endAtMillis,
+      answers: session.answers || {},
+      serverNow: serverNowMillis,
+      questions: [],
+    };
+  }
+
+  // 4. Fetch the real questions only for active sessions
   const questionRows = await appSql`
     SELECT 
       id,
@@ -297,17 +314,6 @@ export async function startOrResumeExamSession(examId: string, studentAccountId:
     options: (q.options || []) as { id: string; text: string }[],
     points: q.points,
   }));
-
-  if (serverNowMillis >= endAtMillis) {
-    return {
-      status: 'expired' as const,
-      sessionId: session.id,
-      endAt: endAtMillis,
-      answers: session.answers || {},
-      serverNow: serverNowMillis,
-      questions,
-    };
-  }
 
   return {
     status: 'active' as const,
@@ -379,14 +385,17 @@ export async function saveExamAnswers(
   }
 
   const [res] = await appSql`
-    UPDATE public.academic_exam_sessions
+    UPDATE public.academic_exam_sessions s
        SET answers = ${appSql.json(sanitizedAnswers)},
            updated_at = now()
-     WHERE student_id = ${studentAccountId}
-       AND exam_id = ${examId}
-       AND NOT submitted
-       AND now() <= end_at
-    RETURNING id;
+      FROM public.academic_exams e
+     WHERE s.exam_id = e.id
+       AND e.status = 'published'
+       AND s.student_id = ${studentAccountId}
+       AND s.exam_id = ${examId}
+       AND NOT s.submitted
+       AND now() <= s.end_at
+    RETURNING s.id;
   `;
 
   return {

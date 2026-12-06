@@ -21,6 +21,30 @@ export async function GET(
     return NextResponse.json({ error: 'غير مصرح لك بالوصول.' }, { status: 401 });
   }
 
+  if (session.mustChangePassword) {
+    return NextResponse.json(
+      { error: 'يجب تحديث كلمة المرور أولاً.', code: 'must_change_password' },
+      {
+        status: 403,
+        headers: {
+          'Cache-Control': 'private, no-cache, no-store, must-revalidate',
+        },
+      }
+    );
+  }
+
+  if (session.role !== 'student') {
+    return NextResponse.json(
+      { error: 'غير مصرح لك بالوصول إلى مراجعة الطالب من هذا المسار.' },
+      {
+        status: 403,
+        headers: {
+          'Cache-Control': 'private, no-cache, no-store, must-revalidate',
+        },
+      }
+    );
+  }
+
   const { id: examId } = await params;
   const url = new URL(req.url);
   const targetStudentId = url.searchParams.get('studentId') || undefined;

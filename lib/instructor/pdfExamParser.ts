@@ -53,9 +53,9 @@ function cleanCorrectMarker(text: string): { cleaned: string; isMarkedCorrect: b
   }
 
   const suffixPatterns = [
-    /\s*[*✓✔✅]+$/,
-    /\s*[\[(]\s*(?:correct|right|true|صح|صحيح|الإجابة الصحيحة|اجابة صحيحة)\s*[\])]$/i,
-    /\s*--\s*(?:correct|صح|صحيح)$/i,
+    /[*✓✔✅]+$/,
+    /[\[(]\s*(?:correct|right|true|صح|صحيح|الإجابة الصحيحة|اجابة صحيحة)\s*[\])]$/i,
+    /--\s*(?:correct|صح|صحيح)$/i,
   ];
 
   for (const pattern of suffixPatterns) {
@@ -135,7 +135,7 @@ function splitAnswerKeySection(lines: string[]): {
   answerKey: Map<number, string>;
 } {
   const keyHeaderRegex =
-    /^(?:#+\s*)?(?:answer\s*key|answers|solutions?|model\s*answers?|نموذج\s*الإجاب(?:ة|ات)|مفتاح\s*الإجاب(?:ة|ات)|الإجابات\s*النموذجية)\s*:?\s*$/i;
+    /^(?:#+\s*)?(?:answer\s*key|answers|solutions?|model\s*answers?|نموذج\s*الإجاب(?:ة|ات)|مفتاح\s*الإجاب(?:ة|ات)|الإجابات\s*النموذجية):?$/i;
 
   const headerIdx = lines.findIndex((line) => keyHeaderRegex.test(line.trim()));
   if (headerIdx === -1) {
@@ -162,22 +162,29 @@ function splitAnswerKeySection(lines: string[]): {
   return { bodyLines, answerKey };
 }
 
+const MAX_PDF_TEXT_LENGTH = 512 * 1024; // 512 KB cap to prevent DoS
+const MAX_PDF_LINES = 10000;
+
 export function parseSolvedExamPdfText(rawText: string): PdfExamParseResult {
-  const normalizedText = rawText
+  const boundedText =
+    rawText.length > MAX_PDF_TEXT_LENGTH ? rawText.slice(0, MAX_PDF_TEXT_LENGTH) : rawText;
+
+  const normalizedText = boundedText
     .replace(/\r\n/g, '\n')
     .replace(/\r/g, '\n')
     .replace(/\u00A0/g, ' ');
 
   const allLines = normalizedText
     .split('\n')
-    .map((l) => l.trim())
+    .slice(0, MAX_PDF_LINES)
+    .map((l) => l.trim().slice(0, 4000))
     .filter((l) => l.length > 0);
 
   const { bodyLines, answerKey } = splitAnswerKeySection(allLines);
 
-  // Regexes for question start, option start, answer line, explanation line
+  // Regexes for question start, option start, answer line, explanation line (linear-time, no adjacent \s*)
   const questionStartRegex =
-    /^(?:(?:Q|Question|س|سؤال|السؤال)\s*#?\s*(\d{1,3})\s*[.):\-–]|(\d{1,3})\s*[.):\-–])\s*(.+)$/i;
+    /^(?:(?:Q|Question|س|سؤال|السؤال)(?:\s+|#|\s+#)?(\d{1,3})\s*[.):\-–]|(\d{1,3})\s*[.):\-–])\s*(.+)$/i;
 
   const optionStartRegex =
     /^(?:([*✓✔✅])\s*)?(?:\(([A-Fa-fأإآابتجدهو])\)|([A-Fa-fأإآابتجدهو])\s*[.):\-–])\s*(.+)$/;

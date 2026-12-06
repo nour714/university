@@ -3,7 +3,7 @@
 import 'server-only';
 import { z } from 'zod';
 import { appSql } from '@/lib/db/app.server';
-import { requireAuth } from '@/server/auth/requireAuth';
+import { requireStudent } from '@/server/auth/requireAuth';
 import { checkRateLimit } from '@/server/security/rateLimit';
 import { logger } from '@/lib/log';
 
@@ -20,7 +20,7 @@ export async function submitSupportTicketAction(
   message: string,
   priority?: string
 ): Promise<{ success: boolean; ticketNo?: string; error?: string }> {
-  const student = await requireAuth();
+  const student = await requireStudent();
 
   const parsed = SupportTicketSchema.safeParse({ category, subject, message, priority });
   if (!parsed.success) {

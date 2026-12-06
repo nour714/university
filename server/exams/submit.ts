@@ -59,13 +59,17 @@ export async function submitAndGradeExam(
     }
 
     const [exam] = await tx`
-      SELECT id, title, total_marks, passing_marks, end_date
+      SELECT id, title, total_marks, passing_marks, end_date, status
       FROM public.academic_exams
       WHERE id = ${examId}
     `;
 
     if (!exam) {
       throw new AppError('exam_not_found', 'بيانات الاختبار غير متوفرة.');
+    }
+
+    if (exam.status !== 'published') {
+      throw new AppError('exam_cancelled', 'لا يمكن تسليم امتحان غير منشور أو تم إلغاؤه.', 409);
     }
 
     // 3. If already submitted, return existing submission idempotently

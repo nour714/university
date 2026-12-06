@@ -270,7 +270,7 @@ export async function changePasswordAction(
   const newHash = await hashPassword(newPassword);
 
   // Single transaction: update hash, rotate session, revoke other sessions, log audit
-  await appSql.begin(async (sql) => {
+  const newToken = await appSql.begin(async (sql) => {
     await sql`
       UPDATE public.academic_accounts
          SET password_hash = ${newHash},
@@ -279,16 +279,20 @@ export async function changePasswordAction(
        WHERE id = ${student.accountId}
     `;
 
-    const newToken = await createSession(student.accountId, { ip: clientIp, userAgent }, sql);
-    await setSessionCookie(newToken);
-    await clearMustChangePasswordCookie();
-    await revokeAllAccountSessions(student.accountId, newToken, sql);
+    const createdToken = await createSession(student.accountId, { ip: clientIp, userAgent }, sql);
+    await revokeAllAccountSessions(student.accountId, createdToken, sql);
 
     await sql`
       INSERT INTO academic_private.audit_log (actor, action, details)
       VALUES (${student.accountId}, 'PASSWORD_CHANGED', ${sql.json({})})
     `;
+
+    return createdToken;
   });
+
+  // Apply cookie mutations only after DB transaction commits cleanly (LOW-02)
+  await setSessionCookie(newToken);
+  await clearMustChangePasswordCookie();
 
   revalidatePath('/account/change-password');
   revalidatePath('/', 'layout');

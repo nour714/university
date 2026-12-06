@@ -3,7 +3,7 @@
 import 'server-only';
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
-import { requireAuth } from '@/server/auth/requireAuth';
+import { requireStudent } from '@/server/auth/requireAuth';
 import { checkRateLimit } from '@/server/security/rateLimit';
 import { extractClientIp } from '@/server/security/clientIp';
 import {
@@ -16,12 +16,12 @@ import {
 import { StudentCode } from '@/types/code';
 
 export async function listStudentCodesAction(): Promise<StudentCode[]> {
-  const student = await requireAuth();
+  const student = await requireStudent();
   return listStudentCodes(student.accountId);
 }
 
 export async function checkEnrollmentKeyAction(rawCode: string): Promise<CheckEnrollmentKeyResult> {
-  const student = await requireAuth();
+  const student = await requireStudent();
 
   const h = await headers();
   const clientIp = extractClientIp(h);
@@ -47,7 +47,7 @@ export async function checkEnrollmentKeyAction(rawCode: string): Promise<CheckEn
 export async function redeemCodeAction(
   rawCode: string
 ): Promise<{ success: boolean; data?: StudentCode; error?: string }> {
-  const student = await requireAuth();
+  const student = await requireStudent();
 
   const h = await headers();
   const clientIp = extractClientIp(h);

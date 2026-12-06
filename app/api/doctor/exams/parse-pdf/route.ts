@@ -2,17 +2,38 @@ import 'server-only';
 import { NextResponse } from 'next/server';
 import { extractText } from 'unpdf';
 import { requireInstructorApi } from '@/server/auth/requireAuth';
+import { checkRateLimit } from '@/server/security/rateLimit';
 import { AppError } from '@/lib/errors';
 import { parseSolvedExamPdfText } from '@/lib/instructor/pdfExamParser';
 
 export const maxDuration = 30;
 
 const MAX_PDF_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_CONTENT_LENGTH_BYTES = MAX_PDF_BYTES + 256 * 1024; // Multipart boundary overhead
 const NO_STORE_HEADERS = { 'Cache-Control': 'private, no-store' };
 
 export async function POST(request: Request) {
   try {
-    await requireInstructorApi();
+    const instructor = await requireInstructorApi();
+
+    const rateLimit = await checkRateLimit(`parse_pdf:${instructor.accountId}`, 'api', 20, 600);
+    if (!rateLimit.allowed) {
+      return NextResponse.json(
+        { error: 'تم تجاوز الحد المسموح به لتحليل ملفات PDF. يرجى الانتظار بضع دقائق ثم المحاولة مجدداً.' },
+        { status: 429, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    const contentLengthHeader = request.headers.get('content-length');
+    if (contentLengthHeader) {
+      const parsedLength = Number(contentLengthHeader);
+      if (Number.isFinite(parsedLength) && parsedLength > MAX_CONTENT_LENGTH_BYTES) {
+        return NextResponse.json(
+          { error: 'حجم ملف PDF يجب أن يكون بين 1 بايت و 10 ميجابايت.' },
+          { status: 413, headers: NO_STORE_HEADERS }
+        );
+      }
+    }
 
     const formData = await request.formData().catch(() => null);
     if (!formData) {

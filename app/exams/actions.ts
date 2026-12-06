@@ -3,7 +3,7 @@
 import 'server-only';
 import { GradeResult, ExamReviewData } from '@/types/exam';
 import { ExamSubmissionActionSchema, ExamAnswersSchema } from '@/lib/schemas';
-import { requireAuth } from '@/server/auth/requireAuth';
+import { requireStudent } from '@/server/auth/requireAuth';
 import { submitAndGradeExam } from '@/server/exams/submit';
 import { 
   startOrResumeExamSession, 
@@ -18,7 +18,7 @@ import { AppError, toSafeErrorMessage } from '@/lib/errors';
  * Returns authoritative endAt, serverNow, answers, and sanitized questions.
  */
 export async function startOrResumeExamSessionAction(examId: string) {
-  const student = await requireAuth();
+  const student = await requireStudent();
   return await startOrResumeExamSession(examId, student.accountId);
 }
 
@@ -29,7 +29,7 @@ export async function saveExamAnswersAction(
   examId: string,
   answers: unknown
 ): Promise<{ success: boolean; saved?: number; dropped?: number }> {
-  const student = await requireAuth();
+  const student = await requireStudent();
   const parsed = ExamAnswersSchema.safeParse(answers);
   if (!parsed.success) {
     return { success: false };
@@ -46,7 +46,7 @@ export async function gradeExam(
   examId: string,
   answers: unknown
 ): Promise<GradeResult | { error: string }> {
-  const student = await requireAuth();
+  const student = await requireStudent();
 
   const validation = ExamSubmissionActionSchema.safeParse({ examId, answers });
   if (!validation.success) {
@@ -68,7 +68,7 @@ export async function gradeExam(
  * Retrieves student exam results safely with lazy auto-grading of expired sessions.
  */
 export async function getExamResultAction(examId: string): Promise<GradeResult | null> {
-  const student = await requireAuth();
+  const student = await requireStudent();
   return await getExamResult(examId, student.accountId);
 }
 
@@ -81,7 +81,7 @@ export async function getExamReviewAction(
   examId: string,
   targetStudentId?: string
 ): Promise<ExamReviewData | { error: string; code?: string }> {
-  const student = await requireAuth();
+  const student = await requireStudent();
 
   try {
     const review = await getExamReview(examId, student.accountId, targetStudentId);

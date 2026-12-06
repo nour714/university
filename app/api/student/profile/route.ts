@@ -28,6 +28,18 @@ export async function GET() {
     );
   }
 
+  if (session.role !== 'student') {
+    return NextResponse.json(
+      { student: null, error: 'هذا المسار مخصص للطلاب فقط.' },
+      {
+        status: 403,
+        headers: {
+          'Cache-Control': 'private, no-cache, no-store, must-revalidate',
+        },
+      }
+    );
+  }
+
   return NextResponse.json(
     { student: session.studentProfile },
     {

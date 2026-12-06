@@ -1,8 +1,8 @@
-const SENSITIVE_KEY_REGEX = /password|secret|token|authorization|cookie|pepper|key|credential|session|academic_code|auth|private_key/i;
-const NATIONAL_ID_REGEX = /\b([1-3]\d{13})\b/g;
+const SENSITIVE_KEY_REGEX = /password|secret|token|authorization|cookie|pepper|key|credential|session|academic_code|auth|private_key|national_?id|student_?code|email|phone/i;
+const NATIONAL_ID_REGEX = /\b(\d{14})\b/g;
 const CONNECTION_STRING_REGEX = /postgres(ql)?:\/\/[^:]+:[^@]+@[^\s"']+/gi;
 const BEARER_TOKEN_REGEX = /\bBearer\s+[A-Za-z0-9._~+/-]+=*\b/gi;
-const COOKIE_HEADER_REGEX = /\b(__Host-sid|__Host-mcp|academic_mcp|sid)=[A-Za-z0-9._~+/-]+/gi;
+const COOKIE_HEADER_REGEX = /\b(__Host-sid|__Host-mcp|__Host-role|academic_sid|academic_mcp|academic_role|sid)=[A-Za-z0-9._~+/-]+/gi;
 const PHONE_NUMBER_REGEX = /\b(01[0125])\d{6}(\d{2})\b/g;
 const EMAIL_REGEX = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/gi;
 
@@ -56,7 +56,7 @@ interface StructuredLogPayload {
 }
 
 async function reportToExternalWebhook(payload: StructuredLogPayload): Promise<void> {
-  const webhookUrl = process.env.ERROR_WEBHOOK_URL || process.env.SENTRY_DSN;
+  const webhookUrl = process.env.ERROR_WEBHOOK_URL;
   if (!webhookUrl || typeof fetch === 'undefined') return;
 
   try {
@@ -120,8 +120,8 @@ export const logger = {
 
     console.error(JSON.stringify(payload));
 
-    // Optional fire-and-forget reporting if webhook / Sentry URL is configured
-    if (process.env.ERROR_WEBHOOK_URL || process.env.SENTRY_DSN) {
+    // Optional fire-and-forget reporting if ERROR_WEBHOOK_URL is configured
+    if (process.env.ERROR_WEBHOOK_URL) {
       reportToExternalWebhook(payload).catch(() => {});
     }
   },

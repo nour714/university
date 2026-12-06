@@ -11,7 +11,7 @@ export const COMMON_PASSWORDS = new Set<string>([
   'shadow123', 'mustang1', 'soccer123', 'orange123', 'silver123', 'banana123',
   'cookie123', 'coffee123', 'school123', 'summer2026', 'winter2026', 'spring2026',
   'autumn2026', 'london2026', 'cairo2026', 'alex2026', 'egypt2026', 'egypt1234',
-  'password!1', 'Password123', 'Password123!', 'Welcome2026', 'Welcome2026!',
+  'password!1', 'password123!', 'welcome2026', 'welcome2026!',
   '12345678a', '12345678b', '12345678c', 'a12345678', 'b12345678', 'c12345678',
   'abc123456', 'xyz123456', 'letmein123', 'trustno123', 'testing123', 'system123',
   'security1', 'default123', 'changeit1', 'portal123', 'student2025', 'student2024',

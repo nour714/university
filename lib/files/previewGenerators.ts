@@ -4,13 +4,24 @@
  * when external storage (R2/S3) is not connected in demo/dev environments.
  */
 
+function escapePdfLiteral(raw: string, maxLen: number): string {
+  return raw
+    .replace(/[^\x20-\x7E]/g, '_')
+    .replace(/\\/g, '\\\\')
+    .replace(/\(/g, '\\(')
+    .replace(/\)/g, '\\)')
+    .substring(0, maxLen);
+}
+
 export function generateDemoPdf(content: {
   id: string;
   title: string;
   courseId?: string;
   format?: string;
 }): Buffer {
-  const safeTitle = content.title.replace(/[^\x20-\x7E]/g, '_').substring(0, 60);
+  const safeTitle = escapePdfLiteral(content.title, 60);
+  const safeCourseId = escapePdfLiteral(content.courseId || 'Academic Course', 40);
+  const safeFormat = escapePdfLiteral(content.format || 'PDF', 16);
   const streamLines = [
     // Header Banner
     '0.09 0.15 0.33 rg',
@@ -28,7 +39,7 @@ export function generateDemoPdf(content: {
     '0.93 0.95 0.98 rg 45 660 505 25 re f',
     '0.75 0.82 0.95 RG 1 w 45 660 505 25 re S',
     'BT /F1 9 Tf 0.15 0.3 0.6 rg',
-    '55 668 Td (Course: ' + (content.courseId || 'Academic Course') + ' | Format: ' + (content.format || 'PDF') + ' | Status: Verified Academic Content) Tj',
+    '55 668 Td (Course: ' + safeCourseId + ' | Format: ' + safeFormat + ' | Status: Verified Academic Content) Tj',
     'ET',
     // Academic Content Body Box
     '0.98 0.98 0.99 rg 45 300 505 340 re f',

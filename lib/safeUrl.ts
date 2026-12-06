@@ -25,21 +25,37 @@ function isPrivateOrUnsafeHostname(rawHostname: string): boolean {
     return true;
   }
 
-  // IPv6 checks
+  // IPv6 checks (SEC-10: blocks loopback, link-local fe80::/10, ULA fc00::/7, multicast ff00::/8, NAT64, and hex/dotted IPv4-mapped)
   if (host.includes(':')) {
     const cleanV6 = host.split('%')[0];
     if (
       cleanV6 === '::' ||
       cleanV6 === '::1' ||
-      cleanV6.startsWith('fe80:') ||
+      /^0*:0*:0*:0*:0*:0*:0*:[01]$/.test(cleanV6) ||
+      /^fe[89ab][0-9a-f]:/i.test(cleanV6) ||
       cleanV6.startsWith('fc') ||
-      cleanV6.startsWith('fd')
+      cleanV6.startsWith('fd') ||
+      cleanV6.startsWith('ff') ||
+      cleanV6.startsWith('64:ff9b:')
     ) {
       return true;
     }
-    const v4Mapped = cleanV6.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i);
-    if (v4Mapped) {
-      return isPrivateOrUnsafeIpv4(v4Mapped[1]);
+    // Dotted IPv4-mapped IPv6 (e.g. ::ffff:127.0.0.1)
+    const v4MappedDotted = cleanV6.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i);
+    if (v4MappedDotted) {
+      return isPrivateOrUnsafeIpv4(v4MappedDotted[1]);
+    }
+    // Hex-normalized IPv4-mapped IPv6 from new URL() (e.g. ::ffff:7f00:1 or ::ffff:a9fe:a9fe)
+    const v4MappedHex = cleanV6.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/i);
+    if (v4MappedHex) {
+      const hi = parseInt(v4MappedHex[1], 16);
+      const lo = parseInt(v4MappedHex[2], 16);
+      const ipv4 = `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`;
+      return isPrivateOrUnsafeIpv4(ipv4);
+    }
+    // Reject any other ::ffff: representation fail-closed
+    if (cleanV6.startsWith('::ffff:')) {
+      return true;
     }
     return false;
   }

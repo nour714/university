@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { connection } from 'next/server';
-import { requireStudent } from '@/server/auth/requireAuth';
+import { requireStudent, getOptionalAuth } from '@/server/auth/requireAuth';
 import { getCourseById } from '@/server/courses/service';
 import { CourseContentBrowser } from '@/components/course-detail/CourseContentBrowser';
 import { ArrowRight, User } from 'lucide-react';
@@ -13,9 +13,15 @@ interface CourseDetailPageProps {
 }
 
 export async function generateMetadata({ params }: CourseDetailPageProps) {
+  const session = await getOptionalAuth();
+  if (!session || session.role !== 'student' || session.mustChangePassword) {
+    return { title: 'المقررات الدراسية | كلية الذكاء الاصطناعي' };
+  }
   const { id } = await params;
-  const course = await getCourseById(id);
-  if (!course) return { title: 'المقرر غير موجود | كلية الذكاء الاصطناعي' };
+  const course = await getCourseById(id, session.accountId);
+  if (!course || (course.level !== session.studentProfile.levelNumber && !course.enrolled)) {
+    return { title: 'المقرر غير موجود | كلية الذكاء الاصطناعي' };
+  }
 
   return {
     title: `${course.code}: ${course.title} | كلية الذكاء الاصطناعي`,

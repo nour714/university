@@ -803,7 +803,11 @@ export function ExamBuilderForm({ courses, initialExam }: ExamBuilderFormProps) 
                   e.preventDefault();
                   if (!pdfParsing) setIsPdfDragging(true);
                 }}
-                onDragLeave={() => setIsPdfDragging(false)}
+                onDragLeave={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                    setIsPdfDragging(false);
+                  }
+                }}
                 onDrop={(e) => {
                   e.preventDefault();
                   setIsPdfDragging(false);

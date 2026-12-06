@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { connection } from 'next/server';
 import { BookOpen, ArrowLeft, Users, FileText, ClipboardCheck, Sparkles, CheckCircle2 } from 'lucide-react';
 import { requireInstructor } from '@/server/auth/requireAuth';
 import { listInstructorCourses } from '@/server/instructor/service';
@@ -16,6 +17,7 @@ export const metadata = {
 };
 
 export default async function DoctorCoursesPage() {
+  await connection();
   const instructor = await requireInstructor();
   const courses = await listInstructorCourses(instructor.accountId);
 

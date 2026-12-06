@@ -55,6 +55,9 @@ function playNotificationSound() {
     gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
     osc2.connect(gain2);
     gain2.connect(ctx.destination);
+    osc2.onended = () => {
+      ctx.close().catch(() => {});
+    };
     osc2.start(now + 0.12);
     osc2.stop(now + 0.55);
   } catch {
@@ -78,6 +81,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   // Load from repo once when authenticated (reset on logout)
   useEffect(() => {
     if (
+      !pathname ||
       pathname === '/login' ||
       pathname.startsWith('/account/change-password') ||
       pathname.startsWith('/doctor')

@@ -428,7 +428,10 @@ input[type="search"]::-webkit-search-results-decoration {
   .animate-neural-drift,
   .animate-fadeIn,
   .animate-slideIn,
-  .animate-slideUp {
+  .animate-slideUp,
+  .animate-pulse,
+  .animate-ping,
+  .animate-bounce {
     animation: none !important;
   }
 }

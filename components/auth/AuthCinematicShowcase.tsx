@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
-import { ChevronRight, ChevronLeft } from 'lucide-react';
+import { ChevronRight, ChevronLeft, Pause, Play } from 'lucide-react';
 
 interface Slide {
   id: number;
@@ -32,11 +32,16 @@ const AUTO_PLAY_INTERVAL = 4000; // 4 seconds auto-switch between slides
 
 export function AuthCinematicShowcase() {
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
+  const [isHoverOrFocusPaused, setIsHoverOrFocusPaused] = useState(false);
+  const [isUserPaused, setIsUserPaused] = useState(false);
+  const isPaused = isHoverOrFocusPaused || isUserPaused;
 
-  // Automatic slide switching (التبديل التلقائي للصور)
+  // Automatic slide switching (respects prefers-reduced-motion & manual/hover/focus pause - WCAG 2.2.2 AA)
   useEffect(() => {
     if (isPaused) return;
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
 
     const timer = setInterval(() => {
       setCurrentSlideIndex((prev) => (prev + 1) % SLIDES.length);
@@ -63,8 +68,10 @@ export function AuthCinematicShowcase() {
       className="hidden lg:flex flex-1 relative overflow-hidden select-none group min-h-[460px] bg-slate-950 rounded-l-2xl sm:rounded-l-3xl"
       role="region"
       aria-label="عرض الصور الأكاديمي"
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
+      onMouseEnter={() => setIsHoverOrFocusPaused(true)}
+      onMouseLeave={() => setIsHoverOrFocusPaused(false)}
+      onFocus={() => setIsHoverOrFocusPaused(true)}
+      onBlur={() => setIsHoverOrFocusPaused(false)}
     >
       {/* ============================================================== */}
       {/* 1. CRYSTAL-CLEAR SLIDE IMAGES (SMOOTH CROSSFADE & EXACT FIT)  */}
@@ -85,7 +92,7 @@ export function AuthCinematicShowcase() {
                 fill
                 sizes="(max-width: 1024px) 100vw, 50vw"
                 className="object-cover object-center scale-100"
-                priority
+                loading={idx === 0 ? 'eager' : 'lazy'}
               />
             </div>
           );
@@ -122,10 +129,20 @@ export function AuthCinematicShowcase() {
       </div>
 
       {/* ============================================================== */}
-      {/* 3. SUBTLE BOTTOM PILL INDICATORS                               */}
+      {/* 3. SUBTLE BOTTOM PILL INDICATORS (WCAG 2.2 AA 2.5.8 & 2.2.2)   */}
       {/* ============================================================== */}
       <div className="absolute bottom-4 inset-x-0 z-20 flex items-center justify-center gap-2 pointer-events-auto">
-        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-950/50 backdrop-blur-md border border-white/15 shadow-lg">
+        <div className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-950/60 backdrop-blur-md border border-white/15 shadow-lg">
+          <button
+            type="button"
+            onClick={() => setIsUserPaused((prev) => !prev)}
+            className="min-w-6 min-h-6 rounded-full flex items-center justify-center text-white/80 hover:text-white cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-400"
+            title={isUserPaused ? 'تشغيل العرض التلقائي' : 'إيقاف العرض التلقائي'}
+            aria-label={isUserPaused ? 'تشغيل العرض التلقائي' : 'إيقاف العرض التلقائي'}
+            aria-pressed={isUserPaused}
+          >
+            {isUserPaused ? <Play className="w-3 h-3" /> : <Pause className="w-3 h-3" />}
+          </button>
           {SLIDES.map((slide, idx) => {
             const isActive = idx === currentSlideIndex;
             return (
@@ -133,15 +150,20 @@ export function AuthCinematicShowcase() {
                 key={slide.id}
                 type="button"
                 onClick={() => goToSlide(idx)}
-                className={`transition-all duration-300 rounded-full cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-400 ${
-                  isActive 
-                    ? 'w-6 h-2 bg-gradient-to-r from-amber-400 to-blue-400' 
-                    : 'w-2 h-2 bg-white/40 hover:bg-white/80'
-                }`}
+                className="min-w-6 min-h-6 flex items-center justify-center rounded-full cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-amber-400"
                 title={`الانتقال إلى صورة ${idx + 1}`}
                 aria-label={`الصورة ${idx + 1}`}
                 aria-current={isActive ? 'true' : 'false'}
-              />
+              >
+                <span
+                  aria-hidden="true"
+                  className={`block transition-all duration-300 rounded-full ${
+                    isActive
+                      ? 'w-5 h-2 bg-gradient-to-r from-amber-400 to-blue-400'
+                      : 'w-2 h-2 bg-white/45 hover:bg-white/80'
+                  }`}
+                />
+              </button>
             );
           })}
         </div>

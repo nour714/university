@@ -335,13 +335,14 @@ export function CodesManager({ initialCodes }: CodesManagerProps = {}) {
                   <input
                     id="accessCodeInput"
                     type="text"
+                    dir="ltr"
                     value={inputCode}
                     onChange={handleInputChange}
                     placeholder="XXXX - XXXX - XXXX"
                     autoComplete="off"
                     autoCorrect="off"
                     spellCheck={false}
-                    className="w-full px-4 py-2.5 sm:py-3 rounded-xl border-2 border-slate-200 focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 text-base sm:text-sm font-bold font-mono tracking-widest text-slate-800 placeholder:text-slate-300 placeholder:font-mono bg-white hover:border-slate-300 transition-all outline-hidden text-center sm:text-right"
+                    className="w-full px-4 py-2.5 sm:py-3 rounded-xl border-2 border-slate-200 focus:border-blue-600 focus:ring-4 focus:ring-blue-600/10 text-base sm:text-sm font-bold font-mono tracking-widest text-slate-800 placeholder:text-slate-500 placeholder:font-mono bg-white hover:border-slate-300 transition-all outline-hidden text-center"
                   />
                 </div>
 
@@ -389,10 +390,10 @@ export function CodesManager({ initialCodes }: CodesManagerProps = {}) {
               </div>
 
               <Link
-                href={successMessage.courseCode === 'ALL-L3-S1' ? '/courses' : `/courses/${successMessage.courseId}`}
+                href={successMessage.courseCode.startsWith('ALL-') ? '/courses' : `/courses/${successMessage.courseId}`}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-all active:scale-95"
               >
-                <span>{successMessage.courseCode === 'ALL-L3-S1' ? 'تصفح كافة المقرارات' : 'فتح المقرر الآن'}</span>
+                <span>{successMessage.courseCode.startsWith('ALL-') ? 'تصفح كافة المقررات' : 'فتح المقرر الآن'}</span>
                 <ArrowLeft className="w-3.5 h-3.5" />
               </Link>
             </div>
@@ -455,7 +456,7 @@ export function CodesManager({ initialCodes }: CodesManagerProps = {}) {
                             <button
                               type="button"
                               onClick={() => handleCopyCode(item.id, item.code)}
-                              className="text-blue-500 hover:text-blue-700 cursor-pointer transition-colors p-0.5 rounded hover:bg-blue-100/80"
+                              className="min-w-6 min-h-6 inline-flex items-center justify-center text-blue-600 hover:text-blue-800 cursor-pointer transition-colors rounded hover:bg-blue-100/80 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500"
                               title={copiedId === item.id ? 'تم نسخ الكود' : 'نسخ الكود'}
                               aria-label={copiedId === item.id ? 'تم نسخ الكود' : 'نسخ كود التفعيل'}
                             >

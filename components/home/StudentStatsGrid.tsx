@@ -55,7 +55,7 @@ export function StudentStatsGrid({ student }: StudentStatsGridProps) {
     },
     {
       id: 'courses',
-      title: 'عدد المقرارات الدراسية',
+      title: 'عدد المقررات الدراسية',
       value: student.coursesCount.toString(),
       unit: 'مقررات مسجلة',
       badge: 'فصل الخريف 2026',

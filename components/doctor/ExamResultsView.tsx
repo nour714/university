@@ -43,8 +43,10 @@ const OPTION_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
 
 export function ExamResultsView({ initialData }: ExamResultsViewProps) {
   const router = useRouter();
-  const [submissions, setSubmissions] = useState<InstructorExamSubmissionRow[]>(
-    initialData.submissions
+  const [removedIds, setRemovedIds] = useState<Set<string>>(() => new Set());
+  const submissions = useMemo(
+    () => initialData.submissions.filter((s) => !removedIds.has(s.submissionId)),
+    [initialData.submissions, removedIds]
   );
   const [searchQuery, setSearchQuery] = useState('');
   const [sortField, setSortField] = useState<SortField>('submittedAt');
@@ -141,9 +143,11 @@ export function ExamResultsView({ initialData }: ExamResultsViewProps) {
         return;
       }
 
-      setSubmissions((prev) =>
-        prev.filter((s) => s.submissionId !== retakeTarget.submissionId)
-      );
+      setRemovedIds((prev) => {
+        const next = new Set(prev);
+        next.add(retakeTarget.submissionId);
+        return next;
+      });
       setBanner({
         type: 'success',
         text: `تم منح محاولة استثنائية للطالب ${retakeTarget.studentName} وتوثيق السبب في سجل المراجعة.`,

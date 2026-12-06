@@ -315,16 +315,23 @@ export function CourseContentManager({ course }: CourseContentManagerProps) {
     const [moved] = reordered.splice(idx, 1);
     reordered.splice(targetIdx, 0, moved);
 
+    const prevItems = items;
     const updatedActive = reordered.map((item, i) => ({ ...item, sortOrder: i + 1 }));
     const archivedList = items.filter((i) => i.isArchived);
     setItems([...updatedActive, ...archivedList]);
 
-    const res = await reorderMaterialsAction(
-      course.id,
-      updatedActive.map((i) => i.id)
-    );
-    if (!res.success) {
-      setBanner({ type: 'error', text: res.error || 'تعذر حفظ الترتيب الجديد.' });
+    try {
+      const res = await reorderMaterialsAction(
+        course.id,
+        updatedActive.map((i) => i.id)
+      );
+      if (!res.success) {
+        setItems(prevItems);
+        setBanner({ type: 'error', text: res.error || 'تعذر حفظ الترتيب الجديد.' });
+      }
+    } catch {
+      setItems(prevItems);
+      setBanner({ type: 'error', text: 'حدث خطأ في الاتصال بالخادم أثناء حفظ الترتيب.' });
     }
   };
 

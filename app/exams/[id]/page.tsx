@@ -1,6 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import { connection } from 'next/server';
-import { requireStudent } from '@/server/auth/requireAuth';
+import { requireStudent, getOptionalAuth } from '@/server/auth/requireAuth';
 import { getPublicExamById, getExamResult, getExamReview } from '@/server/exams/service';
 import { ExamContainer } from '@/components/exams/ExamContainer';
 import { getExamStatus } from '@/lib/exams/status';
@@ -16,9 +16,15 @@ interface ExamDetailPageProps {
 }
 
 export async function generateMetadata({ params }: ExamDetailPageProps) {
+  const session = await getOptionalAuth();
+  if (!session || session.role !== 'student' || session.mustChangePassword) {
+    return { title: 'الاختبارات الأكاديمية | كلية الذكاء الاصطناعي' };
+  }
   const { id } = await params;
-  const exam = await getPublicExamById(id);
-  if (!exam) return { title: 'الاختبار غير موجود | كلية الذكاء الاصطناعي' };
+  const exam = await getPublicExamById(id, session.accountId);
+  if (!exam || !exam.isEnrolled) {
+    return { title: 'الاختبار غير موجود | كلية الذكاء الاصطناعي' };
+  }
 
   return {
     title: `${exam.title} (${exam.courseCode}) | كلية الذكاء الاصطناعي`,
